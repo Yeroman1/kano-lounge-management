@@ -179,3 +179,4 @@ To safeguard repository integrity, the following GitHub branch protection settin
 - **Never commit secrets or sensitive files** (API keys, `.env` files, credentials, or local databases).
 - **Do not bundle unrelated changes** into a single Pull Request; keep each branch focused on one task.
 - **Communicate breaking changes** or shared schema/config updates before merging into `develop`.
+
