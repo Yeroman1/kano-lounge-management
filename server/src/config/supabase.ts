@@ -1,6 +1,15 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import {
+  createClient,
+  SupabaseClient,
+  type SupabaseClientOptions,
+} from '@supabase/supabase-js';
+import ws from 'ws';
 import { env, isSupabaseConfigured } from './env';
 import { AppError } from '../utils/appError';
+
+type RealtimeTransport = NonNullable<
+  SupabaseClientOptions<'public'>['realtime']
+>['transport'];
 
 let adminClient: SupabaseClient | null = null;
 
@@ -22,6 +31,11 @@ export function getSupabaseAdminClient(): SupabaseClient {
       auth: {
         autoRefreshToken: false,
         persistSession: false,
+      },
+      // Node.js 20 has no native WebSocket; Realtime needs a transport even
+      // though the backend does not use Realtime subscriptions.
+      realtime: {
+        transport: ws as unknown as RealtimeTransport,
       },
     });
   }
