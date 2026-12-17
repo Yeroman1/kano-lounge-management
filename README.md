@@ -18,7 +18,8 @@ kano-lounge-management/
 ├── server/          # Express.js TypeScript backend API
 ├── database/        # Supabase configuration and migration workflow
 ├── docs/
-│   └── phase-1/     # Requirements, workflows, architecture, DB design, permissions
+│   ├── phase-1/     # Requirements, workflows, architecture, DB design, permissions
+│   └── phase-2/     # Supabase, server, and Flutter project foundations
 ├── .gitignore
 ├── CONTRIBUTING.md
 └── README.md
@@ -89,5 +90,6 @@ See [database/README.md](./database/README.md) for local and remote Supabase set
 ## Documentation & Workflow
 
 - **Phase 1 Architecture & Design:** [docs/phase-1/](./docs/phase-1/)
+- **Phase 2 Project Foundation:** [docs/phase-2/](./docs/phase-2/)
 - **Git Branching & Contribution Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
 
