@@ -3,10 +3,13 @@
 .env.*
 !.env.example
 *.local
+*.local.json
 *.pem
 *.key
 *service-role*
 *service_role*
+server/.demo-accounts*.json
+*demo-credentials*
 
 # OS & Editors
 .DS_Store
