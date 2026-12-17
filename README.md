@@ -62,6 +62,8 @@ Available scripts in `server/`:
 - `npm run demo:provision` — Provision the seven development-only demo accounts
 - `npm run demo:verify` — Verify demo logins, roles, and RLS (API must be running)
 - `npm run db:apply -- <migration.sql>` — Apply an idempotent SQL migration
+- `npm run storage:ensure` — Create/update the public product image bucket
+- `npm run phase5:verify` — Verify Phase 5 columns, bucket, and snapshot integrity
 
 ### 2. Flutter Client (`client/`)
 
@@ -104,5 +106,6 @@ gitignored `server/.demo-accounts.local.json` and are development-only. See
 - **Phase 2 Project Foundation:** [docs/phase-2/](./docs/phase-2/)
 - **Phase 3 Database & Menu Data Flow:** [docs/phase-3/](./docs/phase-3/)
 - **Phase 4 Authentication & Employee Management:** [docs/phase-4/](./docs/phase-4/)
+- **Phase 5 Centralized Menu Management:** [docs/phase-5/](./docs/phase-5/)
 - **Git Branching & Contribution Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
 
