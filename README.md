@@ -91,5 +91,6 @@ See [database/README.md](./database/README.md) for local and remote Supabase set
 
 - **Phase 1 Architecture & Design:** [docs/phase-1/](./docs/phase-1/)
 - **Phase 2 Project Foundation:** [docs/phase-2/](./docs/phase-2/)
+- **Phase 3 Database & Menu Data Flow:** [docs/phase-3/](./docs/phase-3/)
 - **Git Branching & Contribution Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
 
