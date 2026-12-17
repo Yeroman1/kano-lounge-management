@@ -58,6 +58,10 @@ Available scripts in `server/`:
 - `npm start` — Run compiled production build (`dist/server.js`)
 - `npm run typecheck` — Run `tsc --noEmit`
 - `npm test` — Run backend tests
+- `npm run employee:provision` — Provision one employee login + profile (server-side CLI)
+- `npm run demo:provision` — Provision the seven development-only demo accounts
+- `npm run demo:verify` — Verify demo logins, roles, and RLS (API must be running)
+- `npm run db:apply -- <migration.sql>` — Apply an idempotent SQL migration
 
 ### 2. Flutter Client (`client/`)
 
@@ -85,6 +89,13 @@ flutter run \
 
 See [database/README.md](./database/README.md) for local and remote Supabase setup and migration commands.
 
+### 4. Demo Accounts (Development Only)
+
+Kano is login-only; there is no registration. Provision the seven demo accounts
+from `server/` with `npm run demo:provision`. Credentials are written to the
+gitignored `server/.demo-accounts.local.json` and are development-only. See
+[docs/phase-4/demo-accounts.md](./docs/phase-4/demo-accounts.md).
+
 ---
 
 ## Documentation & Workflow
@@ -92,5 +103,6 @@ See [database/README.md](./database/README.md) for local and remote Supabase set
 - **Phase 1 Architecture & Design:** [docs/phase-1/](./docs/phase-1/)
 - **Phase 2 Project Foundation:** [docs/phase-2/](./docs/phase-2/)
 - **Phase 3 Database & Menu Data Flow:** [docs/phase-3/](./docs/phase-3/)
+- **Phase 4 Authentication & Employee Management:** [docs/phase-4/](./docs/phase-4/)
 - **Git Branching & Contribution Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
 
