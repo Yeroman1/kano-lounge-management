@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/application/auth_providers.dart';
+import '../../features/auth/domain/app_role.dart';
 import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/session_loading_screen.dart';
@@ -12,6 +13,10 @@ import '../../features/dashboard/presentation/bakery_cashier_dashboard_screen.da
 import '../../features/dashboard/presentation/drinks_cashier_dashboard_screen.dart';
 import '../../features/dashboard/presentation/waiter_dashboard_screen.dart';
 import '../../features/employees/presentation/employee_management_screen.dart';
+import '../../features/menu/presentation/category_management_screen.dart';
+import '../../features/menu/presentation/menu_management_screen.dart';
+import '../../features/menu/presentation/product_editor_screen.dart';
+import '../../features/menu/presentation/role_menu_screen.dart';
 
 class RouterRefreshNotifier extends ChangeNotifier {
   void refresh() => notifyListeners();
@@ -81,27 +86,88 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             name: 'admin-employees',
             builder: (context, state) => const EmployeeManagementScreen(),
           ),
+          GoRoute(
+            path: 'menu',
+            name: 'admin-menu',
+            builder: (context, state) => const MenuManagementScreen(),
+            routes: [
+              GoRoute(
+                path: 'categories',
+                name: 'admin-menu-categories',
+                builder: (context, state) => const CategoryManagementScreen(),
+              ),
+              GoRoute(
+                path: 'new',
+                name: 'admin-menu-new',
+                builder: (context, state) => const ProductEditorScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                name: 'admin-menu-product',
+                builder: (context, state) =>
+                    ProductEditorScreen(productId: state.pathParameters['id']),
+              ),
+              GoRoute(
+                path: ':id/edit',
+                name: 'admin-menu-product-edit',
+                builder: (context, state) =>
+                    ProductEditorScreen(productId: state.pathParameters['id']),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(
         path: '/baker',
         name: 'baker-dashboard',
         builder: (context, state) => const BakerDashboardScreen(),
+        routes: [
+          GoRoute(
+            path: 'menu',
+            name: 'baker-menu',
+            builder: (context, state) =>
+                const RoleMenuScreen(role: AppRole.baker),
+          ),
+        ],
       ),
       GoRoute(
         path: '/bakery-cashier',
         name: 'bakery-cashier-dashboard',
         builder: (context, state) => const BakeryCashierDashboardScreen(),
+        routes: [
+          GoRoute(
+            path: 'menu',
+            name: 'bakery-cashier-menu',
+            builder: (context, state) =>
+                const RoleMenuScreen(role: AppRole.bakeryCashier),
+          ),
+        ],
       ),
       GoRoute(
         path: '/drinks-cashier',
         name: 'drinks-cashier-dashboard',
         builder: (context, state) => const DrinksCashierDashboardScreen(),
+        routes: [
+          GoRoute(
+            path: 'menu',
+            name: 'drinks-cashier-menu',
+            builder: (context, state) =>
+                const RoleMenuScreen(role: AppRole.drinksCashier),
+          ),
+        ],
       ),
       GoRoute(
         path: '/waiter',
         name: 'waiter-dashboard',
         builder: (context, state) => const WaiterDashboardScreen(),
+        routes: [
+          GoRoute(
+            path: 'menu',
+            name: 'waiter-menu',
+            builder: (context, state) =>
+                const RoleMenuScreen(role: AppRole.waiter),
+          ),
+        ],
       ),
     ],
   );

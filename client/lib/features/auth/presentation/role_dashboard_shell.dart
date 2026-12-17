@@ -108,6 +108,17 @@ class RoleDashboardShell extends ConsumerWidget {
                       ),
                     ],
                     const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => context.go(_menuPathFor(role)),
+                        icon: const Icon(Icons.restaurant_menu),
+                        label: Text(
+                          role == AppRole.admin ? 'Manage menu' : 'View menu',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
@@ -139,6 +150,14 @@ class RoleDashboardShell extends ConsumerWidget {
     AppRole.bakeryCashier => Icons.storefront_outlined,
     AppRole.drinksCashier => Icons.local_cafe_outlined,
     AppRole.waiter => Icons.room_service_outlined,
+  };
+
+  String _menuPathFor(AppRole role) => switch (role) {
+    AppRole.admin => '/admin/menu',
+    AppRole.baker => '/baker/menu',
+    AppRole.bakeryCashier => '/bakery-cashier/menu',
+    AppRole.drinksCashier => '/drinks-cashier/menu',
+    AppRole.waiter => '/waiter/menu',
   };
 }
 
