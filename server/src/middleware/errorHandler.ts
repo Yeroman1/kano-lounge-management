@@ -31,6 +31,27 @@ export function errorHandler(
     return;
   }
 
+  const parserError = err as { type?: string };
+  if (parserError?.type === 'entity.too.large') {
+    res.status(413).json({
+      error: {
+        code: 'IMAGE_TOO_LARGE',
+        message: 'The uploaded file is too large.',
+      },
+    });
+    return;
+  }
+
+  if (parserError?.type === 'entity.parse.failed') {
+    res.status(400).json({
+      error: {
+        code: 'INVALID_REQUEST_BODY',
+        message: 'The request body is not valid JSON.',
+      },
+    });
+    return;
+  }
+
   const message =
     err instanceof Error ? err.message : 'An unexpected internal error occurred.';
 

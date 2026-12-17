@@ -11,6 +11,8 @@ const envSchema = z.object({
   SUPABASE_ANON_KEY: z.string().optional().default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional().default(''),
   DATABASE_URL: z.string().optional().default(''),
+  PRODUCT_IMAGE_BUCKET: z.string().min(1).default('product-images'),
+  PRODUCT_IMAGE_MAX_BYTES: z.coerce.number().int().positive().default(5 * 1024 * 1024),
 });
 
 const parsed = envSchema.safeParse(process.env);
