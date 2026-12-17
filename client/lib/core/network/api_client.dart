@@ -15,23 +15,49 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 
 /// Lightweight HTTP client for communicating with the Express.js backend.
 class ApiClient {
-  ApiClient({
-    required this.baseUrl,
-    http.Client? httpClient,
-  }) : _httpClient = httpClient ?? http.Client();
+  ApiClient({required this.baseUrl, http.Client? httpClient})
+    : _httpClient = httpClient ?? http.Client();
 
   final String baseUrl;
   final http.Client _httpClient;
 
-  Future<Map<String, dynamic>> get(
+  Future<Map<String, dynamic>> get(String path, {String? accessToken}) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final response = await _httpClient
+        .get(uri, headers: _buildHeaders(accessToken: accessToken))
+        .timeout(AppConstants.apiTimeout);
+
+    return _decodeResponse(response);
+  }
+
+  Future<Map<String, dynamic>> post(
     String path, {
+    Map<String, dynamic>? body,
     String? accessToken,
   }) async {
     final uri = Uri.parse('$baseUrl$path');
     final response = await _httpClient
-        .get(
+        .post(
           uri,
           headers: _buildHeaders(accessToken: accessToken),
+          body: jsonEncode(body ?? const <String, dynamic>{}),
+        )
+        .timeout(AppConstants.apiTimeout);
+
+    return _decodeResponse(response);
+  }
+
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Map<String, dynamic>? body,
+    String? accessToken,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final response = await _httpClient
+        .patch(
+          uri,
+          headers: _buildHeaders(accessToken: accessToken),
+          body: jsonEncode(body ?? const <String, dynamic>{}),
         )
         .timeout(AppConstants.apiTimeout);
 
@@ -68,4 +94,3 @@ class ApiClient {
     _httpClient.close();
   }
 }
-
