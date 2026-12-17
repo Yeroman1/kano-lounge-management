@@ -28,6 +28,15 @@ export const employeeWriteLimiter = rateLimit({
   handler: rateLimited,
 });
 
+/** Protection for privileged menu/category mutations and image uploads. */
+export const menuWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rateLimited,
+});
+
 /**
  * Protection for authentication/session endpoints.
  *
