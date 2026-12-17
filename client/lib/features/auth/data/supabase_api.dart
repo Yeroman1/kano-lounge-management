@@ -36,6 +36,31 @@ class SupabaseApi {
     );
   }
 
+  Future<Map<String, dynamic>> put(String path, {Map<String, dynamic>? body}) {
+    return _withToken(
+      (token) => apiClient.put(path, body: body, accessToken: token),
+    );
+  }
+
+  Future<Map<String, dynamic>> putBytes(
+    String path, {
+    required List<int> bytes,
+    required String contentType,
+  }) {
+    return _withToken(
+      (token) => apiClient.putBytes(
+        path,
+        bytes: bytes,
+        contentType: contentType,
+        accessToken: token,
+      ),
+    );
+  }
+
+  Future<Map<String, dynamic>> delete(String path) {
+    return _withToken((token) => apiClient.delete(path, accessToken: token));
+  }
+
   Future<Map<String, dynamic>> _withToken(
     Future<Map<String, dynamic>> Function(String token) send,
   ) async {

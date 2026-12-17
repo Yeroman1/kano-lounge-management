@@ -64,10 +64,63 @@ class ApiClient {
     return _decodeResponse(response);
   }
 
-  Map<String, String> _buildHeaders({String? accessToken}) {
+  Future<Map<String, dynamic>> put(
+    String path, {
+    Map<String, dynamic>? body,
+    String? accessToken,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final response = await _httpClient
+        .put(
+          uri,
+          headers: _buildHeaders(accessToken: accessToken),
+          body: jsonEncode(body ?? const <String, dynamic>{}),
+        )
+        .timeout(AppConstants.apiTimeout);
+
+    return _decodeResponse(response);
+  }
+
+  Future<Map<String, dynamic>> putBytes(
+    String path, {
+    required List<int> bytes,
+    required String contentType,
+    String? accessToken,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final response = await _httpClient
+        .put(
+          uri,
+          headers: _buildHeaders(
+            accessToken: accessToken,
+            contentType: contentType,
+          ),
+          body: bytes,
+        )
+        .timeout(AppConstants.apiTimeout);
+
+    return _decodeResponse(response);
+  }
+
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    String? accessToken,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final response = await _httpClient
+        .delete(uri, headers: _buildHeaders(accessToken: accessToken))
+        .timeout(AppConstants.apiTimeout);
+
+    return _decodeResponse(response);
+  }
+
+  Map<String, String> _buildHeaders({
+    String? accessToken,
+    String contentType = 'application/json',
+  }) {
     return {
       'Accept': 'application/json',
-      'Content-Type': 'application/json',
+      'Content-Type': contentType,
       if (accessToken != null && accessToken.isNotEmpty)
         'Authorization': 'Bearer $accessToken',
     };
