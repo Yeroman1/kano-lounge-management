@@ -37,6 +37,42 @@ export const menuWriteLimiter = rateLimit({
   handler: rateLimited,
 });
 
+/** Protection for ingredient, stock, and recipe mutations. */
+export const inventoryWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rateLimited,
+});
+
+/** Protection for production batch mutations. */
+export const productionWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rateLimited,
+});
+
+/** Protection for waiter order creation and lifecycle updates. */
+export const orderWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rateLimited,
+});
+
+/** Protection for department fulfillment issuance transactions. */
+export const fulfillmentWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rateLimited,
+});
+
 /**
  * Protection for authentication/session endpoints.
  *

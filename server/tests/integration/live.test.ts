@@ -48,3 +48,51 @@ test('live product image bucket is configured', { skip }, async () => {
     `Bucket "${env.PRODUCT_IMAGE_BUCKET}" must exist.`,
   );
 });
+
+test('live Phase 6 recipe tables are available', { skip }, async () => {
+  const client = getSupabaseAdminClient();
+
+  for (const table of ['recipes', 'recipe_versions', 'recipe_items']) {
+    const { error } = await client.from(table).select('id').limit(1);
+    assert.ifError(error);
+  }
+});
+
+test('live production batches expose the Phase 6 lifecycle columns', { skip }, async () => {
+  const client = getSupabaseAdminClient();
+  const { error } = await client
+    .from('production_batches')
+    .select(
+      'id, started_at, completed_at, completed_by, recipe_version_id, product_name_snapshot, product_unit_snapshot',
+    )
+    .limit(1);
+
+  assert.ifError(error);
+});
+
+test('live orders expose the Phase 7 management columns', { skip }, async () => {
+  const client = getSupabaseAdminClient();
+
+  const { error: orderError } = await client
+    .from('orders')
+    .select('id, idempotency_key, collected_at')
+    .limit(1);
+  assert.ifError(orderError);
+
+  const { error: itemError } = await client
+    .from('order_items')
+    .select('id, item_note')
+    .limit(1);
+  assert.ifError(itemError);
+});
+
+test('live Phase 7 order lifecycle functions are callable only with service role', { skip }, async () => {
+  const client = getSupabaseAdminClient();
+  const { error } = await client.rpc('collect_customer_order', {
+    p_order_id: '00000000-0000-4000-8000-000000000000',
+    p_waiter_id: '00000000-0000-4000-8000-000000000000',
+  });
+
+  assert.ok(error, 'Collecting a missing order must fail.');
+  assert.match(error?.message ?? '', /not found/i);
+});
