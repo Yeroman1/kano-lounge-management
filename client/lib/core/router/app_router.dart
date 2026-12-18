@@ -13,10 +13,19 @@ import '../../features/dashboard/presentation/bakery_cashier_dashboard_screen.da
 import '../../features/dashboard/presentation/drinks_cashier_dashboard_screen.dart';
 import '../../features/dashboard/presentation/waiter_dashboard_screen.dart';
 import '../../features/employees/presentation/employee_management_screen.dart';
+import '../../features/inventory/presentation/finished_stock_screen.dart';
+import '../../features/inventory/presentation/ingredient_management_screen.dart';
 import '../../features/menu/presentation/category_management_screen.dart';
 import '../../features/menu/presentation/menu_management_screen.dart';
 import '../../features/menu/presentation/product_editor_screen.dart';
 import '../../features/menu/presentation/role_menu_screen.dart';
+import '../../features/orders/domain/order_models.dart';
+import '../../features/orders/presentation/create_order_screen.dart';
+import '../../features/orders/presentation/order_detail_screen.dart';
+import '../../features/orders/presentation/waiter_orders_screen.dart';
+import '../../features/production/presentation/baker_production_screen.dart';
+import '../../features/production/presentation/production_history_screen.dart';
+import '../../features/recipes/presentation/recipe_management_screen.dart';
 
 class RouterRefreshNotifier extends ChangeNotifier {
   void refresh() => notifyListeners();
@@ -87,6 +96,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const EmployeeManagementScreen(),
           ),
           GoRoute(
+            path: 'ingredients',
+            name: 'admin-ingredients',
+            builder: (context, state) =>
+                const IngredientManagementScreen(role: AppRole.admin),
+          ),
+          GoRoute(
+            path: 'recipes',
+            name: 'admin-recipes',
+            builder: (context, state) => const RecipeManagementScreen(),
+          ),
+          GoRoute(
+            path: 'bakery-stock',
+            name: 'admin-bakery-stock',
+            builder: (context, state) =>
+                const FinishedStockScreen(role: AppRole.admin),
+          ),
+          GoRoute(
             path: 'menu',
             name: 'admin-menu',
             builder: (context, state) => const MenuManagementScreen(),
@@ -122,6 +148,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'baker-dashboard',
         builder: (context, state) => const BakerDashboardScreen(),
         routes: [
+          GoRoute(
+            path: 'production',
+            name: 'baker-production',
+            builder: (context, state) => const BakerProductionScreen(),
+            routes: [
+              GoRoute(
+                path: 'history',
+                name: 'baker-production-history',
+                builder: (context, state) => const ProductionHistoryScreen(),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'ingredients',
+            name: 'baker-ingredients',
+            builder: (context, state) =>
+                const IngredientManagementScreen(role: AppRole.baker),
+          ),
           GoRoute(
             path: 'menu',
             name: 'baker-menu',
@@ -161,6 +205,29 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'waiter-dashboard',
         builder: (context, state) => const WaiterDashboardScreen(),
         routes: [
+          GoRoute(
+            path: 'orders',
+            name: 'waiter-orders',
+            builder: (context, state) => WaiterOrdersScreen(
+              initialView: state.uri.queryParameters['view'] == 'history'
+                  ? OrderListView.history
+                  : OrderListView.active,
+            ),
+            routes: [
+              GoRoute(
+                path: 'new',
+                name: 'waiter-order-new',
+                builder: (context, state) => const CreateOrderScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                name: 'waiter-order-detail',
+                builder: (context, state) => OrderDetailScreen(
+                  orderId: state.pathParameters['id'] ?? '',
+                ),
+              ),
+            ],
+          ),
           GoRoute(
             path: 'menu',
             name: 'waiter-menu',

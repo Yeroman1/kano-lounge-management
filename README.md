@@ -64,6 +64,9 @@ Available scripts in `server/`:
 - `npm run db:apply -- <migration.sql>` — Apply an idempotent SQL migration
 - `npm run storage:ensure` — Create/update the public product image bucket
 - `npm run phase5:verify` — Verify Phase 5 columns, bucket, and snapshot integrity
+- `npm run phase6:verify` ? Verify Phase 6 recipes, production, stock math, and RLS
+- `npm run phase7:verify` ? Verify Phase 7 order lifecycle, snapshots, and routing
+- `npm run phase8:verify` ? Verify Phase 8 department issuance, stock, ledger, and item-level drinks
 
 ### 2. Flutter Client (`client/`)
 
@@ -107,5 +110,8 @@ gitignored `server/.demo-accounts.local.json` and are development-only. See
 - **Phase 3 Database & Menu Data Flow:** [docs/phase-3/](./docs/phase-3/)
 - **Phase 4 Authentication & Employee Management:** [docs/phase-4/](./docs/phase-4/)
 - **Phase 5 Centralized Menu Management:** [docs/phase-5/](./docs/phase-5/)
+- **Phase 6 Ingredients, Recipes & Bakery Production:** [docs/phase-6/](./docs/phase-6/)
+- **Phase 7 Waiter Order Management:** [docs/phase-7/](./docs/phase-7/)
+- **Phase 8 Department Operations:** [docs/phase-8/](./docs/phase-8/)
 - **Git Branching & Contribution Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
 

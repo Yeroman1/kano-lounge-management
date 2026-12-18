@@ -107,7 +107,7 @@ class RoleDashboardShell extends ConsumerWidget {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.tonalIcon(
@@ -118,6 +118,55 @@ class RoleDashboardShell extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    if (role == AppRole.admin) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => context.go('/admin/ingredients'),
+                          icon: const Icon(Icons.inventory_2_outlined),
+                          label: const Text('Manage ingredients'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => context.go('/admin/recipes'),
+                          icon: const Icon(Icons.menu_book_outlined),
+                          label: const Text('Manage recipes'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => context.go('/admin/bakery-stock'),
+                          icon: const Icon(Icons.bakery_dining_outlined),
+                          label: const Text('Bakery finished stock'),
+                        ),
+                      ),
+                    ],
+                    if (role == AppRole.baker) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => context.go('/baker/production'),
+                          icon: const Icon(Icons.bakery_dining_outlined),
+                          label: const Text('Production batches'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => context.go('/baker/ingredients'),
+                          icon: const Icon(Icons.inventory_2_outlined),
+                          label: const Text('Ingredient stock'),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 24),
                     Container(
                       width: double.infinity,
