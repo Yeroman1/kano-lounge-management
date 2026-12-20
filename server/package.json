@@ -19,7 +19,8 @@
     "phase5:verify": "tsx scripts/verify-phase5.ts",
     "phase6:verify": "tsx scripts/verify-phase6.ts",
     "phase7:verify": "tsx scripts/verify-phase7.ts",
-    "phase8:verify": "tsx scripts/verify-phase8.ts"
+    "phase8:verify": "tsx scripts/verify-phase8.ts",
+    "phase9:verify": "tsx scripts/verify-phase9.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
