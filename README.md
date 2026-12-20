@@ -67,6 +67,7 @@ Available scripts in `server/`:
 - `npm run phase6:verify` ? Verify Phase 6 recipes, production, stock math, and RLS
 - `npm run phase7:verify` ? Verify Phase 7 order lifecycle, snapshots, and routing
 - `npm run phase8:verify` ? Verify Phase 8 department issuance, stock, ledger, and item-level drinks
+- `npm run phase9:verify` — Verify Phase 9 ledger integrity and account balances
 
 ### 2. Flutter Client (`client/`)
 
@@ -113,5 +114,6 @@ gitignored `server/.demo-accounts.local.json` and are development-only. See
 - **Phase 6 Ingredients, Recipes & Bakery Production:** [docs/phase-6/](./docs/phase-6/)
 - **Phase 7 Waiter Order Management:** [docs/phase-7/](./docs/phase-7/)
 - **Phase 8 Department Operations:** [docs/phase-8/](./docs/phase-8/)
+- **Phase 9 Waiter Financial Accounts & Ledger:** [docs/phase-9/](./docs/phase-9/)
 - **Git Branching & Contribution Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
 
