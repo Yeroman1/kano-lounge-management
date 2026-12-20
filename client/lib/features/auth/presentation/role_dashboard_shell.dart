@@ -33,6 +33,12 @@ class RoleDashboardShell extends ConsumerWidget {
       appBar: AppBar(
         title: Text(title),
         actions: [
+          if (role == AppRole.admin)
+            IconButton(
+              tooltip: 'Waiter accounts',
+              onPressed: () => context.go('/admin/waiter-accounts'),
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+            ),
           IconButton(
             tooltip: 'Refresh my role',
             onPressed: () =>
