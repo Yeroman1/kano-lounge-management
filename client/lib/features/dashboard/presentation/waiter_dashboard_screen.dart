@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../auth/application/auth_providers.dart';
+import '../../ledger/application/ledger_providers.dart';
+import '../../ledger/presentation/widgets/ledger_entry_tile.dart';
+import '../../ledger/presentation/widgets/ledger_states.dart';
+import '../../ledger/presentation/widgets/waiter_balance_card.dart';
 import '../../orders/application/order_providers.dart';
 import '../../orders/domain/order_models.dart';
 import '../../orders/presentation/widgets/order_card.dart';
@@ -20,10 +24,12 @@ class WaiterDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(orderRealtimeProvider);
+    ref.watch(ledgerRealtimeProvider);
     final theme = Theme.of(context);
     final auth = ref.watch(authControllerProvider);
     final orders = ref.watch(ordersProvider(_query));
     final historyOrders = ref.watch(ordersProvider(_historyQuery));
+    final account = ref.watch(myAccountProvider);
     final profile = auth.profile;
 
     return Scaffold(
@@ -187,6 +193,75 @@ class WaiterDashboardScreen extends ConsumerWidget {
                   ],
                 );
               },
+            ),
+            const SizedBox(height: 24),
+            account.when(
+              loading: () => const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: 12),
+                      Text('Loading account balance...'),
+                    ],
+                  ),
+                ),
+              ),
+              error: (error, _) => Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(friendlyLedgerError(error))),
+                      TextButton(
+                        onPressed: () => ref.invalidate(myAccountProvider),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              data: (detail) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  WaiterBalanceCard(
+                    account: detail.account,
+                    compact: true,
+                    onViewAccount: () => context.go('/waiter/account'),
+                  ),
+                  if (detail.recentTransactions.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Recent account activity',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => context.go('/waiter/account'),
+                          child: const Text('View all'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    for (final transaction in detail.recentTransactions.take(
+                      3,
+                    )) ...[
+                      LedgerEntryTile(transaction: transaction),
+                      const SizedBox(height: 8),
+                    ],
+                  ],
+                ],
+              ),
             ),
           ],
         ),
