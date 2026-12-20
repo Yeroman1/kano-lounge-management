@@ -15,6 +15,7 @@ import '../../features/dashboard/presentation/waiter_dashboard_screen.dart';
 import '../../features/employees/presentation/employee_management_screen.dart';
 import '../../features/inventory/presentation/finished_stock_screen.dart';
 import '../../features/inventory/presentation/ingredient_management_screen.dart';
+import '../../features/ledger/presentation/waiter_account_screen.dart';
 import '../../features/menu/presentation/category_management_screen.dart';
 import '../../features/menu/presentation/menu_management_screen.dart';
 import '../../features/menu/presentation/product_editor_screen.dart';
@@ -227,6 +228,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 ),
               ),
             ],
+          ),
+          GoRoute(
+            path: 'account',
+            name: 'waiter-account',
+            builder: (context, state) => const WaiterAccountScreen(),
           ),
           GoRoute(
             path: 'menu',
