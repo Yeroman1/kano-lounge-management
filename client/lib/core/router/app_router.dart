@@ -15,6 +15,8 @@ import '../../features/dashboard/presentation/waiter_dashboard_screen.dart';
 import '../../features/employees/presentation/employee_management_screen.dart';
 import '../../features/inventory/presentation/finished_stock_screen.dart';
 import '../../features/inventory/presentation/ingredient_management_screen.dart';
+import '../../features/ledger/presentation/admin_waiter_account_detail_screen.dart';
+import '../../features/ledger/presentation/admin_waiter_accounts_screen.dart';
 import '../../features/ledger/presentation/waiter_account_screen.dart';
 import '../../features/menu/presentation/category_management_screen.dart';
 import '../../features/menu/presentation/menu_management_screen.dart';
@@ -95,6 +97,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: 'employees',
             name: 'admin-employees',
             builder: (context, state) => const EmployeeManagementScreen(),
+          ),
+          GoRoute(
+            path: 'waiter-accounts',
+            name: 'admin-waiter-accounts',
+            builder: (context, state) => const AdminWaiterAccountsScreen(),
+            routes: [
+              GoRoute(
+                path: ':waiterId',
+                name: 'admin-waiter-account-detail',
+                builder: (context, state) => AdminWaiterAccountDetailScreen(
+                  waiterId: state.pathParameters['waiterId'] ?? '',
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: 'ingredients',
