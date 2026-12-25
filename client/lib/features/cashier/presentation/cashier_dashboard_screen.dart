@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../auth/application/auth_providers.dart';
 import '../../orders/domain/order_models.dart';
@@ -759,9 +760,24 @@ class _StockTab extends ConsumerWidget {
                     'Stock appears here when products or ingredients are set up.',
               )
             else ...[
-              Text(
-                '${items.where((item) => item.isLowStock).length} low stock',
-                style: Theme.of(context).textTheme.titleMedium,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${items.where((item) => item.isLowStock).length} low stock',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => context.go(
+                      department == OrderDepartment.bakery
+                          ? '/bakery-cashier/low-stock'
+                          : '/drinks-cashier/low-stock',
+                    ),
+                    icon: const Icon(Icons.warning_amber_outlined, size: 18),
+                    label: const Text('Alerts'),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               for (final item in items) ...[

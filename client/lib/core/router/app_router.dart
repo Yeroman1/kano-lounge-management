@@ -15,6 +15,12 @@ import '../../features/dashboard/presentation/waiter_dashboard_screen.dart';
 import '../../features/employees/presentation/employee_management_screen.dart';
 import '../../features/inventory/presentation/finished_stock_screen.dart';
 import '../../features/inventory/presentation/ingredient_management_screen.dart';
+import '../../features/inventory/presentation/inventory_categories_screen.dart';
+import '../../features/inventory/presentation/inventory_dashboard_screen.dart';
+import '../../features/inventory/presentation/inventory_movements_screen.dart';
+import '../../features/inventory/presentation/inventory_receiving_screen.dart';
+import '../../features/inventory/presentation/inventory_valuation_screen.dart';
+import '../../features/inventory/presentation/low_stock_alerts_screen.dart';
 import '../../features/ledger/presentation/admin_waiter_account_detail_screen.dart';
 import '../../features/ledger/presentation/admin_waiter_accounts_screen.dart';
 import '../../features/ledger/presentation/waiter_account_screen.dart';
@@ -113,6 +119,43 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(
+            path: 'inventory',
+            name: 'admin-inventory',
+            builder: (context, state) => const InventoryDashboardScreen(),
+            routes: [
+              GoRoute(
+                path: 'categories',
+                name: 'admin-inventory-categories',
+                builder: (context, state) =>
+                    const InventoryCategoriesScreen(),
+              ),
+              GoRoute(
+                path: 'receiving',
+                name: 'admin-inventory-receiving',
+                builder: (context, state) =>
+                    const InventoryReceivingScreen(),
+              ),
+              GoRoute(
+                path: 'movements',
+                name: 'admin-inventory-movements',
+                builder: (context, state) =>
+                    const InventoryMovementsScreen(),
+              ),
+              GoRoute(
+                path: 'valuation',
+                name: 'admin-inventory-valuation',
+                builder: (context, state) =>
+                    const InventoryValuationScreen(),
+              ),
+              GoRoute(
+                path: 'low-stock',
+                name: 'admin-inventory-low-stock',
+                builder: (context, state) =>
+                    const LowStockAlertsScreen(role: AppRole.admin),
+              ),
+            ],
+          ),
+          GoRoute(
             path: 'ingredients',
             name: 'admin-ingredients',
             builder: (context, state) =>
@@ -184,6 +227,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 const IngredientManagementScreen(role: AppRole.baker),
           ),
           GoRoute(
+            path: 'low-stock',
+            name: 'baker-low-stock',
+            builder: (context, state) =>
+                const LowStockAlertsScreen(role: AppRole.baker),
+          ),
+          GoRoute(
             path: 'menu',
             name: 'baker-menu',
             builder: (context, state) =>
@@ -197,6 +246,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const BakeryCashierDashboardScreen(),
         routes: [
           GoRoute(
+            path: 'low-stock',
+            name: 'bakery-cashier-low-stock',
+            builder: (context, state) =>
+                const LowStockAlertsScreen(role: AppRole.bakeryCashier),
+          ),
+          GoRoute(
             path: 'menu',
             name: 'bakery-cashier-menu',
             builder: (context, state) =>
@@ -209,6 +264,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'drinks-cashier-dashboard',
         builder: (context, state) => const DrinksCashierDashboardScreen(),
         routes: [
+          GoRoute(
+            path: 'low-stock',
+            name: 'drinks-cashier-low-stock',
+            builder: (context, state) =>
+                const LowStockAlertsScreen(role: AppRole.drinksCashier),
+          ),
           GoRoute(
             path: 'menu',
             name: 'drinks-cashier-menu',

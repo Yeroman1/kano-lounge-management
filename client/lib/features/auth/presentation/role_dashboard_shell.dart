@@ -35,6 +35,12 @@ class RoleDashboardShell extends ConsumerWidget {
         actions: [
           if (role == AppRole.admin)
             IconButton(
+              tooltip: 'Inventory dashboard',
+              onPressed: () => context.go('/admin/inventory'),
+              icon: const Icon(Icons.warehouse_outlined),
+            ),
+          if (role == AppRole.admin)
+            IconButton(
               tooltip: 'Waiter accounts',
               onPressed: () => context.go('/admin/waiter-accounts'),
               icon: const Icon(Icons.account_balance_wallet_outlined),

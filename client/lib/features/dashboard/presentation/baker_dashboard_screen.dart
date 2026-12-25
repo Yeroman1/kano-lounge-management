@@ -231,6 +231,11 @@ class _DashboardQuickActions extends StatelessWidget {
           icon: const Icon(Icons.inventory_2_outlined),
           label: const Text('Ingredient stock'),
         ),
+        FilledButton.tonalIcon(
+          onPressed: () => context.go('/baker/low-stock'),
+          icon: const Icon(Icons.warning_amber_outlined),
+          label: const Text('Low stock alerts'),
+        ),
         OutlinedButton.icon(
           onPressed: () => context.go('/baker/menu'),
           icon: const Icon(Icons.restaurant_menu),
