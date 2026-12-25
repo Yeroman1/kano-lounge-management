@@ -92,11 +92,14 @@ export class SupabaseRecipeService implements RecipeService {
     const product = data as ProductLookupRow;
     const category = firstRow(product.category);
 
-    if (!category || category.department !== 'bakery') {
+    if (
+      !category ||
+      (category.department !== 'bakery' && category.department !== 'drinks')
+    ) {
       throw new AppError(
         400,
-        'RECIPE_REQUIRES_BAKERY_PRODUCT',
-        'Recipes can only be assigned to bakery products.',
+        'RECIPE_REQUIRES_SUPPORTED_DEPARTMENT',
+        'Recipes can only be assigned to bakery or drinks products.',
       );
     }
 
