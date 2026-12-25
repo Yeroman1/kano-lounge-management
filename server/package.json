@@ -9,8 +9,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/health.test.ts tests/auth.header.test.ts tests/auth.middleware.test.ts tests/auth.me.test.ts tests/requireRole.test.ts tests/authorization.matrix.test.ts tests/employees.schemas.test.ts tests/employees.routes.test.ts tests/menu.schemas.test.ts tests/menu.visibility.test.ts tests/images.service.test.ts tests/menu.routes.test.ts tests/inventory.schemas.test.ts tests/inventory.routes.test.ts tests/recipes.routes.test.ts tests/production.routes.test.ts tests/orders.schemas.test.ts tests/orders.service.test.ts tests/orders.routes.test.ts tests/ledger.schemas.test.ts tests/ledger.service.test.ts tests/ledger.routes.test.ts tests/provisioning.demo.test.ts tests/integration/live.test.ts",
-    "test:unit": "tsx --test tests/health.test.ts tests/auth.header.test.ts tests/auth.middleware.test.ts tests/auth.me.test.ts tests/requireRole.test.ts tests/authorization.matrix.test.ts tests/employees.schemas.test.ts tests/employees.routes.test.ts tests/menu.schemas.test.ts tests/menu.visibility.test.ts tests/images.service.test.ts tests/menu.routes.test.ts tests/inventory.schemas.test.ts tests/inventory.routes.test.ts tests/recipes.routes.test.ts tests/production.routes.test.ts tests/orders.schemas.test.ts tests/orders.service.test.ts tests/orders.routes.test.ts tests/ledger.schemas.test.ts tests/ledger.service.test.ts tests/ledger.routes.test.ts tests/provisioning.demo.test.ts",
+    "test": "tsx --test tests/health.test.ts tests/auth.header.test.ts tests/auth.middleware.test.ts tests/auth.me.test.ts tests/requireRole.test.ts tests/authorization.matrix.test.ts tests/employees.schemas.test.ts tests/employees.routes.test.ts tests/menu.schemas.test.ts tests/menu.visibility.test.ts tests/images.service.test.ts tests/menu.routes.test.ts tests/inventory.schemas.test.ts tests/inventory.mappers.test.ts tests/inventory.routes.test.ts tests/recipes.routes.test.ts tests/production.routes.test.ts tests/orders.schemas.test.ts tests/orders.service.test.ts tests/orders.routes.test.ts tests/ledger.schemas.test.ts tests/ledger.service.test.ts tests/ledger.routes.test.ts tests/reports.schemas.test.ts tests/reports.service.test.ts tests/reports.routes.test.ts tests/reports.exports.test.ts tests/provisioning.demo.test.ts tests/integration/live.test.ts",
+    "test:unit": "tsx --test tests/health.test.ts tests/auth.header.test.ts tests/auth.middleware.test.ts tests/auth.me.test.ts tests/requireRole.test.ts tests/authorization.matrix.test.ts tests/employees.schemas.test.ts tests/employees.routes.test.ts tests/menu.schemas.test.ts tests/menu.visibility.test.ts tests/images.service.test.ts tests/menu.routes.test.ts tests/inventory.schemas.test.ts tests/inventory.mappers.test.ts tests/inventory.routes.test.ts tests/recipes.routes.test.ts tests/production.routes.test.ts tests/orders.schemas.test.ts tests/orders.service.test.ts tests/orders.routes.test.ts tests/ledger.schemas.test.ts tests/ledger.service.test.ts tests/ledger.routes.test.ts tests/reports.schemas.test.ts tests/reports.service.test.ts tests/reports.routes.test.ts tests/reports.exports.test.ts tests/provisioning.demo.test.ts",
     "demo:provision": "tsx scripts/provision-demo-accounts.ts",
     "demo:verify": "tsx scripts/verify-demo-accounts.ts",
     "employee:provision": "tsx scripts/provision-employee.ts",
@@ -20,7 +20,9 @@
     "phase6:verify": "tsx scripts/verify-phase6.ts",
     "phase7:verify": "tsx scripts/verify-phase7.ts",
     "phase8:verify": "tsx scripts/verify-phase8.ts",
-    "phase9:verify": "tsx scripts/verify-phase9.ts"
+    "phase9:verify": "tsx scripts/verify-phase9.ts",
+    "phase10:verify": "tsx scripts/verify-phase10.ts",
+    "phase11:verify": "tsx scripts/verify-phase11.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
@@ -29,6 +31,7 @@
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
+    "pdfkit": "^0.21.0",
     "ws": "^8.23.1",
     "zod": "^3.24.2"
   },
@@ -36,6 +39,7 @@
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/node": "^20.17.19",
+    "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
     "@types/ws": "^8.18.2",
     "pg": "^8.23.1",
