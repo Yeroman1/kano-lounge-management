@@ -61,8 +61,12 @@ class SupabaseApi {
     return _withToken((token) => apiClient.delete(path, accessToken: token));
   }
 
-  Future<Map<String, dynamic>> _withToken(
-    Future<Map<String, dynamic>> Function(String token) send,
+  Future<ApiBinaryResponse> getBytes(String path) {
+    return _withToken((token) => apiClient.getBytes(path, accessToken: token));
+  }
+
+  Future<T> _withToken<T>(
+    Future<T> Function(String token) send,
   ) async {
     final token = _accessToken;
     if (token == null) {
