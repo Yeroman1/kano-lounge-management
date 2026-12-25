@@ -58,4 +58,67 @@ class DisabledInventoryRepository implements InventoryRepository {
     double newQuantity,
     String reason,
   ) async => _disabled();
+
+  @override
+  Future<List<InventoryCategory>> listCategories(
+    InventoryCategoryQuery query,
+  ) async => _disabled();
+
+  @override
+  Future<InventoryCategory> createCategory(InventoryCategoryInput input) async =>
+      _disabled();
+
+  @override
+  Future<InventoryCategory> updateCategory(
+    String id,
+    InventoryCategoryInput input,
+  ) async => _disabled();
+
+  @override
+  Future<InventoryCategory> setCategoryStatus(String id, bool isActive) async =>
+      _disabled();
+
+  @override
+  Future<ReceiptOperationResult> recordReceipt(
+    String ingredientId,
+    StockReceiptInput input,
+  ) async => _disabled();
+
+  @override
+  Future<List<StockReceipt>> listReceipts(StockReceiptsQuery query) async =>
+      _disabled();
+
+  @override
+  Future<StockOperationResult> adjustIngredientStock(
+    String ingredientId,
+    StockAdjustmentInput input,
+  ) async => _disabled();
+
+  @override
+  Future<StockOperationResult> adjustProductStockDetailed(
+    String productId,
+    StockAdjustmentInput input,
+  ) async => _disabled();
+
+  @override
+  Future<List<StockMovement>> listMovements(
+    InventoryMovementQuery query,
+  ) async => _disabled();
+
+  @override
+  Future<ReversalOperationResult> reverseMovement(
+    String movementId, {
+    required String reason,
+    required String idempotencyKey,
+  }) async => _disabled();
+
+  @override
+  Future<List<LowStockAlert>> listLowStock(LowStockQuery query) async =>
+      _disabled();
+
+  @override
+  Future<StockValuation> getValuation() async => _disabled();
+
+  @override
+  Future<InventorySummary> getSummary() async => _disabled();
 }

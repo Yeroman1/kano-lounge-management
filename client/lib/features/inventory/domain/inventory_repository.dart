@@ -33,4 +33,46 @@ abstract class InventoryRepository {
     double newQuantity,
     String reason,
   );
+
+  Future<List<InventoryCategory>> listCategories(InventoryCategoryQuery query);
+
+  Future<InventoryCategory> createCategory(InventoryCategoryInput input);
+
+  Future<InventoryCategory> updateCategory(
+    String id,
+    InventoryCategoryInput input,
+  );
+
+  Future<InventoryCategory> setCategoryStatus(String id, bool isActive);
+
+  Future<ReceiptOperationResult> recordReceipt(
+    String ingredientId,
+    StockReceiptInput input,
+  );
+
+  Future<List<StockReceipt>> listReceipts(StockReceiptsQuery query);
+
+  Future<StockOperationResult> adjustIngredientStock(
+    String ingredientId,
+    StockAdjustmentInput input,
+  );
+
+  Future<StockOperationResult> adjustProductStockDetailed(
+    String productId,
+    StockAdjustmentInput input,
+  );
+
+  Future<List<StockMovement>> listMovements(InventoryMovementQuery query);
+
+  Future<ReversalOperationResult> reverseMovement(
+    String movementId, {
+    required String reason,
+    required String idempotencyKey,
+  });
+
+  Future<List<LowStockAlert>> listLowStock(LowStockQuery query);
+
+  Future<StockValuation> getValuation();
+
+  Future<InventorySummary> getSummary();
 }
