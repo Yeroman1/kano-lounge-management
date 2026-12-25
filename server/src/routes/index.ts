@@ -6,6 +6,8 @@ import { employeesRouter } from '../modules/employees/employees.routes';
 import { healthRouter } from '../modules/health/health.routes';
 import {
   ingredientsRouter,
+  inventoryCategoriesRouter,
+  inventoryRouter,
   productStockRouter,
 } from '../modules/inventory/inventory.routes';
 import { ledgerRouter } from '../modules/ledger/ledger.routes';
@@ -27,6 +29,8 @@ apiV1Router.use('/products', productsRouter);
 apiV1Router.use('/products', productRecipeRouter);
 apiV1Router.use('/ingredients', ingredientsRouter);
 apiV1Router.use('/product-stock', productStockRouter);
+apiV1Router.use('/inventory/categories', inventoryCategoriesRouter);
+apiV1Router.use('/inventory', inventoryRouter);
 apiV1Router.use('/recipes', recipesRouter);
 apiV1Router.use('/recipe-versions', recipeVersionsRouter);
 apiV1Router.use('/production/batches', productionBatchesRouter);
