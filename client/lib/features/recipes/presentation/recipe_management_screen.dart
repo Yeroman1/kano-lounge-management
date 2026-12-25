@@ -11,18 +11,29 @@ import '../../menu/domain/menu_models.dart';
 import '../application/recipe_providers.dart';
 import '../domain/recipe_models.dart';
 
-class RecipeManagementScreen extends ConsumerWidget {
+class RecipeManagementScreen extends ConsumerStatefulWidget {
   const RecipeManagementScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    const query = MenuProductQuery(
-      department: MenuDepartment.bakery,
-      isActive: true,
-      pageSize: 100,
-      sortBy: 'name',
-      sortDir: 'asc',
-    );
+  ConsumerState<RecipeManagementScreen> createState() =>
+      _RecipeManagementScreenState();
+}
+
+class _RecipeManagementScreenState
+    extends ConsumerState<RecipeManagementScreen> {
+  MenuDepartment _department = MenuDepartment.bakery;
+
+  MenuProductQuery get _query => MenuProductQuery(
+    department: _department,
+    isActive: true,
+    pageSize: 100,
+    sortBy: 'name',
+    sortDir: 'asc',
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _query;
     final products = ref.watch(menuProductsProvider(query));
 
     return Scaffold(
@@ -50,6 +61,27 @@ class RecipeManagementScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            SegmentedButton<MenuDepartment>(
+              segments: const [
+                ButtonSegment(
+                  value: MenuDepartment.bakery,
+                  label: Text('Bakery'),
+                  icon: Icon(Icons.bakery_dining_outlined),
+                ),
+                ButtonSegment(
+                  value: MenuDepartment.drinks,
+                  label: Text('Drinks'),
+                  icon: Icon(Icons.local_cafe_outlined),
+                ),
+              ],
+              selected: {_department},
+              onSelectionChanged: (selection) {
+                if (selection.isNotEmpty) {
+                  setState(() => _department = selection.first);
+                }
+              },
+            ),
+            const SizedBox(height: 12),
             products.when(
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
@@ -61,12 +93,13 @@ class RecipeManagementScreen extends ConsumerWidget {
               ),
               data: (page) {
                 if (page.products.isEmpty) {
-                  return const Card(
+                  return Card(
                     child: Padding(
-                      padding: EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(24),
                       child: Text(
-                        'No active bakery products yet. Add products from Menu '
-                        'management before defining recipes.',
+                        'No active ${_department.label.toLowerCase()} products '
+                        'yet. Add products from Menu management before '
+                        'defining recipes.',
                       ),
                     ),
                   );
@@ -75,7 +108,10 @@ class RecipeManagementScreen extends ConsumerWidget {
                 return Column(
                   children: [
                     for (final product in page.products) ...[
-                      _RecipeProductCard(product: product),
+                      _RecipeProductCard(
+                        product: product,
+                        department: _department,
+                      ),
                       const SizedBox(height: 8),
                     ],
                   ],
@@ -90,9 +126,13 @@ class RecipeManagementScreen extends ConsumerWidget {
 }
 
 class _RecipeProductCard extends ConsumerWidget {
-  const _RecipeProductCard({required this.product});
+  const _RecipeProductCard({
+    required this.product,
+    required this.department,
+  });
 
   final MenuProduct product;
+  final MenuDepartment department;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -189,7 +229,10 @@ class _RecipeProductCard extends ConsumerWidget {
                           context: context,
                           isScrollControlled: true,
                           showDragHandle: true,
-                          builder: (context) => _RecipeSheet(recipe: data),
+                          builder: (context) => _RecipeSheet(
+                            recipe: data,
+                            department: department,
+                          ),
                         ),
                         icon: const Icon(Icons.tune),
                         label: const Text('Manage'),
@@ -228,9 +271,10 @@ class _RecipeProductCard extends ConsumerWidget {
 }
 
 class _RecipeSheet extends ConsumerWidget {
-  const _RecipeSheet({required this.recipe});
+  const _RecipeSheet({required this.recipe, required this.department});
 
   final Recipe recipe;
+  final MenuDepartment department;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -264,7 +308,11 @@ class _RecipeSheet extends ConsumerWidget {
                     shrinkWrap: true,
                     children: [
                       for (final version in rows) ...[
-                        _VersionTile(recipe: recipe, version: version),
+                        _VersionTile(
+                          recipe: recipe,
+                          version: version,
+                          department: department,
+                        ),
                         const Divider(height: 1),
                       ],
                       const SizedBox(height: 12),
@@ -297,13 +345,15 @@ class _RecipeSheet extends ConsumerWidget {
       return;
     }
 
-    final usable = ingredients
-        .where((item) => item.departmentScope != IngredientScope.drinks)
-        .toList(growable: false);
+    final usable = _ingredientsForDepartment(ingredients, department);
     if (usable.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Add active bakery or shared ingredients first.'),
+        SnackBar(
+          content: Text(
+            department == MenuDepartment.drinks
+                ? 'Add active drinks or shared ingredients first.'
+                : 'Add active bakery or shared ingredients first.',
+          ),
         ),
       );
       return;
@@ -357,10 +407,15 @@ class _RecipeSheet extends ConsumerWidget {
 }
 
 class _VersionTile extends ConsumerWidget {
-  const _VersionTile({required this.recipe, required this.version});
+  const _VersionTile({
+    required this.recipe,
+    required this.version,
+    required this.department,
+  });
 
   final Recipe recipe;
   final RecipeVersion version;
+  final MenuDepartment department;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -443,9 +498,7 @@ class _VersionTile extends ConsumerWidget {
       return;
     }
 
-    final usable = ingredients
-        .where((item) => item.departmentScope != IngredientScope.drinks)
-        .toList(growable: false);
+    final usable = _ingredientsForDepartment(ingredients, department);
     final draft = await showDialog<_VersionDraft>(
       context: context,
       builder: (context) =>
@@ -619,6 +672,19 @@ class _VersionEditorDialogState extends State<_VersionEditorDialog> {
       ],
     );
   }
+}
+
+List<Ingredient> _ingredientsForDepartment(
+  List<Ingredient> ingredients,
+  MenuDepartment department,
+) {
+  return ingredients
+      .where(
+        (item) => department == MenuDepartment.bakery
+            ? item.departmentScope != IngredientScope.drinks
+            : item.departmentScope != IngredientScope.bakery,
+      )
+      .toList(growable: false);
 }
 
 class _VersionDraft {
