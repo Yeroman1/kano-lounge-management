@@ -12,18 +12,106 @@ Ingredient testIngredient({
   double quantityOnHand = 20,
   double lowStockThreshold = 5,
   bool isActive = true,
+  String? categoryId,
+  String? categoryName,
+  String unitOfMeasure = 'kg',
+  double? latestUnitCostEtb,
+  double? averageUnitCostEtb,
+  double? stockValueEtb,
 }) {
   return Ingredient(
     id: id,
     name: name,
     departmentScope: scope,
-    unitOfMeasure: 'kg',
+    unitOfMeasure: unitOfMeasure,
     lowStockThreshold: lowStockThreshold,
     isActive: isActive,
     quantityOnHand: quantityOnHand,
-    isLowStock: quantityOnHand <= lowStockThreshold,
+    isLowStock:
+        lowStockThreshold > 0 && quantityOnHand <= lowStockThreshold,
     createdAt: DateTime(2026, 1, 1),
     updatedAt: DateTime(2026, 1, 1),
+    categoryId: categoryId,
+    categoryName: categoryName,
+    latestUnitCostEtb: latestUnitCostEtb,
+    averageUnitCostEtb: averageUnitCostEtb,
+    stockValueEtb: stockValueEtb,
+  );
+}
+
+InventoryCategory testCategory({
+  String id = 'category-1',
+  String name = 'Flour',
+  IngredientScope scope = IngredientScope.bakery,
+  String? description,
+  int sortOrder = 0,
+  bool isActive = true,
+  int itemCount = 0,
+}) {
+  return InventoryCategory(
+    id: id,
+    name: name,
+    departmentScope: scope,
+    description: description,
+    sortOrder: sortOrder,
+    isActive: isActive,
+    itemCount: itemCount,
+    createdAt: DateTime(2026, 1, 1),
+    updatedAt: DateTime(2026, 1, 1),
+  );
+}
+
+StockReceipt testReceipt({
+  String id = 'receipt-1',
+  String ingredientId = 'ingredient-1',
+  String ingredientName = 'Bread Flour',
+  double quantityReceived = 10,
+  String unitOfMeasure = 'kg',
+  String? supplierName,
+  double? totalCostEtb,
+}) {
+  return StockReceipt(
+    id: id,
+    ingredientId: ingredientId,
+    ingredientName: ingredientName,
+    quantityReceived: quantityReceived,
+    unitOfMeasure: unitOfMeasure,
+    baseQuantity: quantityReceived,
+    ingredientUnit: 'kg',
+    supplierName: supplierName,
+    totalCostEtb: totalCostEtb,
+    unitCostEtb: totalCostEtb == null ? null : totalCostEtb / quantityReceived,
+    receivedAt: DateTime(2026, 1, 2),
+    deliveryReference: null,
+    isPartialDelivery: false,
+    notes: null,
+    receivedByName: 'Admin One',
+    createdAt: DateTime(2026, 1, 2),
+  );
+}
+
+LowStockAlert testLowStockAlert({
+  String id = 'alert-1',
+  String itemType = 'ingredient',
+  String itemId = 'ingredient-1',
+  String itemName = 'Bread Flour',
+  String? unitOfMeasure = 'kg',
+  String status = 'active',
+  double currentQuantity = 2,
+  double thresholdQuantity = 5,
+}) {
+  return LowStockAlert(
+    id: id,
+    itemType: itemType,
+    itemId: itemId,
+    itemName: itemName,
+    unitOfMeasure: unitOfMeasure,
+    status: status,
+    currentQuantity: currentQuantity,
+    thresholdQuantity: thresholdQuantity,
+    triggeredAt: DateTime(2026, 1, 2),
+    resolvedAt: null,
+    updatedAt: DateTime(2026, 1, 2),
   );
 }
 
@@ -52,11 +140,14 @@ StockMovement testMovement({
   double quantityDelta = 10,
   double balanceAfter = 20,
   String? reason,
+  String itemType = 'ingredient',
+  String itemId = 'ingredient-1',
+  bool isReversible = true,
 }) {
   return StockMovement(
     id: id,
-    itemType: 'ingredient',
-    itemId: 'ingredient-1',
+    itemType: itemType,
+    itemId: itemId,
     itemName: 'Bread Flour',
     unitOfMeasure: 'kg',
     movementType: movementType,
@@ -67,6 +158,7 @@ StockMovement testMovement({
     reason: reason,
     recordedByName: 'Admin One',
     createdAt: DateTime(2026, 1, 1),
+    isReversible: isReversible,
   );
 }
 
@@ -75,13 +167,28 @@ class FakeInventoryRepository implements InventoryRepository {
     List<Ingredient>? ingredients,
     List<ProductStock>? productStock,
     List<StockMovement>? movements,
+    List<InventoryCategory>? categories,
+    List<StockReceipt>? receipts,
+    List<LowStockAlert>? alerts,
+    StockValuation? initialValuation,
+    InventorySummary? initialSummary,
   }) : ingredients = [...?ingredients],
        productStock = [...?productStock],
-       movements = [...?movements];
+       movements = [...?movements],
+       categories = [...?categories],
+       receipts = [...?receipts],
+       alerts = [...?alerts],
+       valuation = initialValuation,
+       summary = initialSummary;
 
   final List<Ingredient> ingredients;
   final List<ProductStock> productStock;
   final List<StockMovement> movements;
+  final List<InventoryCategory> categories;
+  final List<StockReceipt> receipts;
+  final List<LowStockAlert> alerts;
+  StockValuation? valuation;
+  InventorySummary? summary;
 
   IngredientInput? lastCreate;
   IngredientInput? lastUpdate;
@@ -90,6 +197,19 @@ class FakeInventoryRepository implements InventoryRepository {
   String? lastAdjustReason;
   String? lastStatusId;
   bool? lastStatusValue;
+  InventoryCategoryInput? lastCategoryCreate;
+  InventoryCategoryInput? lastCategoryUpdate;
+  StockReceiptInput? lastReceiptInput;
+  String? lastReceiptIngredientId;
+  StockAdjustmentInput? lastAdjustmentInput;
+  String? lastAdjustedIngredientId;
+  String? lastAdjustedProductId;
+  String? lastReversedMovementId;
+  String? lastReversalReason;
+  String? lastReversalKey;
+  InventoryMovementQuery? lastMovementQuery;
+  StockReceiptsQuery? lastReceiptsQuery;
+  LowStockQuery? lastLowStockQuery;
 
   @override
   bool get isConfigured => true;
@@ -103,6 +223,8 @@ class FakeInventoryRepository implements InventoryRepository {
                   ingredient.departmentScope == query.scope) &&
               (query.isActive == null ||
                   ingredient.isActive == query.isActive) &&
+              (query.categoryId == null ||
+                  ingredient.categoryId == query.categoryId) &&
               (!query.lowStock || ingredient.isLowStock),
         )
         .toList(growable: false);
@@ -122,6 +244,8 @@ class FakeInventoryRepository implements InventoryRepository {
       scope: input.departmentScope,
       quantityOnHand: 0,
       lowStockThreshold: input.lowStockThreshold,
+      categoryId: input.categoryId,
+      unitOfMeasure: input.unitOfMeasure,
     );
     ingredients.add(ingredient);
     return ingredient;
@@ -139,6 +263,10 @@ class FakeInventoryRepository implements InventoryRepository {
       quantityOnHand: current.quantityOnHand,
       lowStockThreshold: input.lowStockThreshold,
       isActive: current.isActive,
+      categoryId: input.includeCategoryId
+          ? input.categoryId
+          : current.categoryId,
+      unitOfMeasure: input.unitOfMeasure,
     );
     ingredients[index] = updated;
     return updated;
@@ -243,6 +371,291 @@ class FakeInventoryRepository implements InventoryRepository {
     );
     productStock[index] = updated;
     return updated;
+  }
+
+  @override
+  Future<List<InventoryCategory>> listCategories(
+    InventoryCategoryQuery query,
+  ) async {
+    return categories
+        .where(
+          (category) =>
+              (query.scope == null ||
+                  category.departmentScope == query.scope) &&
+              (query.isActive == null || category.isActive == query.isActive),
+        )
+        .toList(growable: false);
+  }
+
+  @override
+  Future<InventoryCategory> createCategory(InventoryCategoryInput input) async {
+    lastCategoryCreate = input;
+    final category = InventoryCategory(
+      id: 'category-${categories.length + 1}',
+      name: input.name,
+      departmentScope: input.departmentScope,
+      description: input.description,
+      sortOrder: input.sortOrder,
+      isActive: input.isActive,
+      itemCount: 0,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    categories.add(category);
+    return category;
+  }
+
+  @override
+  Future<InventoryCategory> updateCategory(
+    String id,
+    InventoryCategoryInput input,
+  ) async {
+    lastCategoryUpdate = input;
+    final index = categories.indexWhere((category) => category.id == id);
+    final current = categories[index];
+    final updated = InventoryCategory(
+      id: id,
+      name: input.name,
+      departmentScope: input.departmentScope,
+      description: input.description,
+      sortOrder: input.sortOrder,
+      isActive: current.isActive,
+      itemCount: current.itemCount,
+      createdAt: current.createdAt,
+      updatedAt: DateTime(2026, 1, 2),
+    );
+    categories[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<InventoryCategory> setCategoryStatus(String id, bool isActive) async {
+    lastStatusId = id;
+    lastStatusValue = isActive;
+    final index = categories.indexWhere((category) => category.id == id);
+    final current = categories[index];
+    final updated = InventoryCategory(
+      id: id,
+      name: current.name,
+      departmentScope: current.departmentScope,
+      description: current.description,
+      sortOrder: current.sortOrder,
+      isActive: isActive,
+      itemCount: current.itemCount,
+      createdAt: current.createdAt,
+      updatedAt: DateTime(2026, 1, 2),
+    );
+    categories[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<ReceiptOperationResult> recordReceipt(
+    String ingredientId,
+    StockReceiptInput input,
+  ) async {
+    lastReceiptIngredientId = ingredientId;
+    lastReceiptInput = input;
+    final index = ingredients.indexWhere((item) => item.id == ingredientId);
+    final current = ingredients[index];
+    final updated = testIngredient(
+      id: current.id,
+      name: current.name,
+      scope: current.departmentScope,
+      quantityOnHand: current.quantityOnHand + input.quantity,
+      lowStockThreshold: current.lowStockThreshold,
+      isActive: current.isActive,
+      categoryId: current.categoryId,
+      unitOfMeasure: current.unitOfMeasure,
+    );
+    ingredients[index] = updated;
+    final receipt = testReceipt(
+      id: 'receipt-${receipts.length + 1}',
+      ingredientId: ingredientId,
+      ingredientName: current.name,
+      quantityReceived: input.quantity,
+      unitOfMeasure: input.unit ?? current.unitOfMeasure,
+      supplierName: input.supplierName,
+      totalCostEtb: input.totalCostEtb,
+    );
+    receipts.insert(0, receipt);
+    return ReceiptOperationResult(
+      receipt: receipt,
+      ingredient: updated,
+      replayed: false,
+    );
+  }
+
+  @override
+  Future<List<StockReceipt>> listReceipts(StockReceiptsQuery query) async {
+    lastReceiptsQuery = query;
+    return receipts
+        .where(
+          (receipt) =>
+              query.ingredientId == null ||
+              receipt.ingredientId == query.ingredientId,
+        )
+        .take(query.limit)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<StockOperationResult> adjustIngredientStock(
+    String ingredientId,
+    StockAdjustmentInput input,
+  ) async {
+    lastAdjustedIngredientId = ingredientId;
+    lastAdjustmentInput = input;
+    final index = ingredients.indexWhere((item) => item.id == ingredientId);
+    final current = ingredients[index];
+    final newQuantity = switch (input.mode) {
+      AdjustmentMode.set => input.quantity,
+      AdjustmentMode.delta =>
+        input.type == AdjustmentType.wastage
+            ? (current.quantityOnHand - input.quantity)
+                  .clamp(0, double.infinity)
+                  .toDouble()
+            : current.quantityOnHand + input.quantity,
+    };
+    final updated = testIngredient(
+      id: current.id,
+      name: current.name,
+      scope: current.departmentScope,
+      quantityOnHand: newQuantity,
+      lowStockThreshold: current.lowStockThreshold,
+      isActive: current.isActive,
+      categoryId: current.categoryId,
+      unitOfMeasure: current.unitOfMeasure,
+    );
+    ingredients[index] = updated;
+    return StockOperationResult(
+      movementId: 'movement-${movements.length + 1}',
+      targetType: 'ingredient',
+      targetId: ingredientId,
+      quantityOnHand: updated.quantityOnHand,
+      changed: true,
+      replayed: false,
+    );
+  }
+
+  @override
+  Future<StockOperationResult> adjustProductStockDetailed(
+    String productId,
+    StockAdjustmentInput input,
+  ) async {
+    lastAdjustedProductId = productId;
+    lastAdjustmentInput = input;
+    final index = productStock.indexWhere((stock) => stock.productId == productId);
+    final current = productStock[index];
+    final newQuantity = switch (input.mode) {
+      AdjustmentMode.set => input.quantity,
+      AdjustmentMode.delta =>
+        input.type == AdjustmentType.wastage
+            ? (current.quantityOnHand - input.quantity)
+                  .clamp(0, double.infinity)
+                  .toDouble()
+            : current.quantityOnHand + input.quantity,
+    };
+    final updated = ProductStock(
+      productId: current.productId,
+      name: current.name,
+      categoryName: current.categoryName,
+      unitOfMeasure: current.unitOfMeasure,
+      quantityOnHand: newQuantity,
+      lowStockThreshold: current.lowStockThreshold,
+      isLowStock:
+          current.lowStockThreshold > 0 &&
+          newQuantity <= current.lowStockThreshold,
+      isActive: current.isActive,
+      updatedAt: DateTime(2026, 1, 2),
+    );
+    productStock[index] = updated;
+    return StockOperationResult(
+      movementId: 'movement-${movements.length + 1}',
+      targetType: 'product',
+      targetId: productId,
+      quantityOnHand: updated.quantityOnHand,
+      changed: true,
+      replayed: false,
+    );
+  }
+
+  @override
+  Future<List<StockMovement>> listMovements(
+    InventoryMovementQuery query,
+  ) async {
+    lastMovementQuery = query;
+    return movements
+        .where(
+          (movement) =>
+              (query.itemType == null || movement.itemType == query.itemType) &&
+              (query.itemId == null || movement.itemId == query.itemId) &&
+              (query.movementType == null ||
+                  movement.movementType == query.movementType),
+        )
+        .take(query.limit)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<ReversalOperationResult> reverseMovement(
+    String movementId, {
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    lastReversedMovementId = movementId;
+    lastReversalReason = reason;
+    lastReversalKey = idempotencyKey;
+    final movement = movements.firstWhere((item) => item.id == movementId);
+    return ReversalOperationResult(
+      movementId: 'reversal-${movements.length + 1}',
+      reversedMovementId: movementId,
+      targetType: movement.itemType,
+      targetId: movement.itemId,
+      quantityOnHand: movement.effectivePreviousBalance,
+      replayed: false,
+    );
+  }
+
+  @override
+  Future<List<LowStockAlert>> listLowStock(LowStockQuery query) async {
+    lastLowStockQuery = query;
+    return alerts
+        .where(
+          (alert) =>
+              alert.status == query.status &&
+              (query.itemType == null || alert.itemType == query.itemType),
+        )
+        .take(query.limit)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<StockValuation> getValuation() async {
+    return valuation ??
+        StockValuation(
+          totalItems: ingredients.length,
+          itemsWithCost: 0,
+          itemsMissingCost: ingredients.length,
+          totalValueEtb: 0,
+          items: const [],
+        );
+  }
+
+  @override
+  Future<InventorySummary> getSummary() async {
+    return summary ??
+        InventorySummary(
+          totalIngredients: ingredients.length,
+          activeIngredients: ingredients.where((item) => item.isActive).length,
+          totalFinishedProducts: productStock.length,
+          lowStockIngredients: ingredients.where((item) => item.isLowStock).length,
+          lowStockProducts: productStock.where((item) => item.isLowStock).length,
+          activeAlerts: alerts.where((alert) => alert.status == 'active').length,
+          totalCategories: categories.length,
+          totalValuationEtb: 0,
+          recentMovements: movements.take(5).toList(growable: false),
+        );
   }
 }
 
