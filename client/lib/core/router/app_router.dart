@@ -35,6 +35,9 @@ import '../../features/orders/presentation/waiter_orders_screen.dart';
 import '../../features/production/presentation/baker_production_screen.dart';
 import '../../features/production/presentation/production_history_screen.dart';
 import '../../features/recipes/presentation/recipe_management_screen.dart';
+import '../../features/reports/domain/report_models.dart';
+import '../../features/reports/presentation/report_detail_screen.dart';
+import '../../features/reports/presentation/reports_hub_screen.dart';
 
 class RouterRefreshNotifier extends ChangeNotifier {
   void refresh() => notifyListeners();
@@ -103,6 +106,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: 'employees',
             name: 'admin-employees',
             builder: (context, state) => const EmployeeManagementScreen(),
+          ),
+          GoRoute(
+            path: 'reports',
+            name: 'admin-reports',
+            builder: (context, state) => const ReportsHubScreen(),
+            routes: [
+              GoRoute(
+                path: ':report',
+                name: 'admin-report-detail',
+                builder: (context, state) {
+                  final report = ReportKey.fromWire(
+                    state.pathParameters['report'],
+                  );
+                  if (report == null) {
+                    return const ReportsHubScreen();
+                  }
+                  return ReportDetailScreen(report: report);
+                },
+              ),
+            ],
           ),
           GoRoute(
             path: 'waiter-accounts',
