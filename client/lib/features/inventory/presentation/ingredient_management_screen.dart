@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/network/idempotency_key.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_role.dart';
 import '../../auth/domain/auth_failures.dart';
@@ -29,6 +30,7 @@ class _IngredientManagementScreenState
   String _search = '';
   String _scope = 'all';
   int _status = -1;
+  String _category = 'all';
   bool _lowStockOnly = false;
   String? _busyId;
 
@@ -44,6 +46,7 @@ class _IngredientManagementScreenState
       },
       lowStock: _lowStockOnly,
       search: _search.isEmpty ? null : _search,
+      categoryId: _category == 'all' ? null : _category,
     );
   }
 
@@ -100,9 +103,18 @@ class _IngredientManagementScreenState
   }
 
   Future<void> _openEditor([Ingredient? ingredient]) async {
+    final categories = await ref.read(
+      inventoryCategoriesProvider(const InventoryCategoryQuery()).future,
+    );
+    if (!mounted) {
+      return;
+    }
     final draft = await showDialog<IngredientDraft>(
       context: context,
-      builder: (context) => _IngredientEditorDialog(ingredient: ingredient),
+      builder: (context) => _IngredientEditorDialog(
+        ingredient: ingredient,
+        categories: categories,
+      ),
     );
     if (draft == null || !mounted) {
       return;
@@ -133,15 +145,22 @@ class _IngredientManagementScreenState
     }
 
     await _runAction(ingredient.id, () async {
-      await ref
+      final result = await ref
           .read(inventoryRepositoryProvider)
-          .recordPurchase(
+          .recordReceipt(
             ingredient.id,
-            values.quantity,
-            reason: values.reason,
+            StockReceiptInput(
+              quantity: values.quantity,
+              notes: values.reason,
+              idempotencyKey: values.idempotencyKey,
+            ),
           );
       if (mounted) {
-        _showMessage('Purchase recorded for ${ingredient.name}.');
+        _showMessage(
+          result.replayed
+              ? 'Receipt already recorded for ${ingredient.name}.'
+              : 'Purchase recorded for ${ingredient.name}.',
+        );
       }
     });
   }
@@ -158,9 +177,22 @@ class _IngredientManagementScreenState
     await _runAction(ingredient.id, () async {
       await ref
           .read(inventoryRepositoryProvider)
-          .adjustStock(ingredient.id, values.newQuantity, values.reason);
+          .adjustIngredientStock(
+            ingredient.id,
+            StockAdjustmentInput(
+              mode: values.mode,
+              type: values.type,
+              quantity: values.quantity,
+              reason: values.reason,
+              idempotencyKey: values.idempotencyKey,
+            ),
+          );
       if (mounted) {
-        _showMessage('Stock adjusted for ${ingredient.name}.');
+        _showMessage(
+          values.type == AdjustmentType.wastage
+              ? 'Wastage recorded for ${ingredient.name}.'
+              : 'Stock adjusted for ${ingredient.name}.',
+        );
       }
     });
   }
@@ -215,6 +247,11 @@ class _IngredientManagementScreenState
   @override
   Widget build(BuildContext context) {
     final ingredients = ref.watch(ingredientsProvider(_query));
+    final categories = ref.watch(
+      inventoryCategoriesProvider(
+        const InventoryCategoryQuery(isActive: true),
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -301,6 +338,36 @@ class _IngredientManagementScreenState
                     ),
                   ),
               ],
+            ),
+            categories.maybeWhen(
+              data: (rows) => rows.isEmpty
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _category,
+                        decoration: const InputDecoration(
+                          labelText: 'Category',
+                        ),
+                        items: [
+                          const DropdownMenuItem(
+                            value: 'all',
+                            child: Text('All categories'),
+                          ),
+                          for (final category in rows)
+                            DropdownMenuItem(
+                              value: category.id,
+                              child: Text(category.name),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _category = value);
+                          }
+                        },
+                      ),
+                    ),
+              orElse: () => const SizedBox.shrink(),
             ),
             const SizedBox(height: 8),
             SwitchListTile.adaptive(
@@ -462,11 +529,28 @@ class _IngredientCard extends StatelessWidget {
               ],
             ),
             Text(
-              '${ingredient.departmentScope.label} • ${ingredient.unitOfMeasure}',
+              [
+                ingredient.departmentScope.label,
+                if (ingredient.categoryName != null) ingredient.categoryName!,
+                ingredient.unitOfMeasure,
+              ].join(' • '),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
             ),
+            if (ingredient.costLabel != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                [
+                  ingredient.costLabel!,
+                  if (ingredient.valueLabel != null)
+                    'value ${ingredient.valueLabel}',
+                ].join(' • '),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             Wrap(
               spacing: 6,
@@ -522,9 +606,10 @@ class _IngredientCard extends StatelessWidget {
 enum _IngredientAction { edit, purchase, adjust, history, toggleStatus }
 
 class _IngredientEditorDialog extends StatefulWidget {
-  const _IngredientEditorDialog({this.ingredient});
+  const _IngredientEditorDialog({this.ingredient, required this.categories});
 
   final Ingredient? ingredient;
+  final List<InventoryCategory> categories;
 
   @override
   State<_IngredientEditorDialog> createState() =>
@@ -537,6 +622,7 @@ class _IngredientEditorDialogState extends State<_IngredientEditorDialog> {
   late final TextEditingController _unit;
   late final TextEditingController _threshold;
   late IngredientScope _scope;
+  String? _categoryId;
 
   @override
   void initState() {
@@ -548,6 +634,7 @@ class _IngredientEditorDialogState extends State<_IngredientEditorDialog> {
       text: ingredient == null ? '0' : _trim(ingredient.lowStockThreshold),
     );
     _scope = ingredient?.departmentScope ?? IngredientScope.bakery;
+    _categoryId = ingredient?.categoryId;
   }
 
   @override
@@ -568,6 +655,7 @@ class _IngredientEditorDialogState extends State<_IngredientEditorDialog> {
         departmentScope: _scope,
         unitOfMeasure: _unit.text.trim(),
         lowStockThreshold: double.parse(_threshold.text.trim()),
+        categoryId: _categoryId,
       ),
     );
   }
@@ -603,6 +691,30 @@ class _IngredientEditorDialogState extends State<_IngredientEditorDialog> {
                     setState(() => _scope = value);
                   }
                 },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String?>(
+                initialValue: _categoryId,
+                decoration: const InputDecoration(
+                  labelText: 'Category (optional)',
+                ),
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('Uncategorized'),
+                  ),
+                  for (final category in widget.categories)
+                    if (category.departmentScope == _scope ||
+                        category.departmentScope == IngredientScope.shared ||
+                        _scope == IngredientScope.shared)
+                      DropdownMenuItem<String?>(
+                        value: category.id,
+                        child: Text(
+                          '${category.name} (${category.departmentScope.label})',
+                        ),
+                      ),
+                ],
+                onChanged: (value) => setState(() => _categoryId = value),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -662,6 +774,13 @@ class _PurchaseDialogState extends State<_PurchaseDialog> {
   final _quantity = TextEditingController();
   final _reason = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  late final String _idempotencyKey;
+
+  @override
+  void initState() {
+    super.initState();
+    _idempotencyKey = newIdempotencyKey('purchase');
+  }
 
   @override
   void dispose() {
@@ -720,6 +839,7 @@ class _PurchaseDialogState extends State<_PurchaseDialog> {
                 reason: _reason.text.trim().isEmpty
                     ? null
                     : _reason.text.trim(),
+                idempotencyKey: _idempotencyKey,
               ),
             );
           },
@@ -743,10 +863,14 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
   late final TextEditingController _quantity;
   final _reason = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  late final String _idempotencyKey;
+  AdjustmentMode _mode = AdjustmentMode.set;
+  AdjustmentType _type = AdjustmentType.adjustment;
 
   @override
   void initState() {
     super.initState();
+    _idempotencyKey = newIdempotencyKey('adjustment');
     _quantity = TextEditingController(
       text: _trim(widget.ingredient.quantityOnHand),
     );
@@ -768,19 +892,80 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            DropdownButtonFormField<AdjustmentType>(
+              initialValue: _type,
+              decoration: const InputDecoration(labelText: 'Operation'),
+              items: [
+                for (final type in AdjustmentType.values)
+                  DropdownMenuItem(value: type, child: Text(type.label)),
+              ],
+              onChanged: (value) {
+                if (value == null) {
+                  return;
+                }
+                setState(() {
+                  _type = value;
+                  if (value == AdjustmentType.wastage) {
+                    _mode = AdjustmentMode.delta;
+                    _quantity.text = '';
+                  }
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<AdjustmentMode>(
+              key: ValueKey('mode-${_type.name}-${_mode.name}'),
+              initialValue: _mode,
+              decoration: const InputDecoration(labelText: 'Mode'),
+              items: [
+                DropdownMenuItem(
+                  value: AdjustmentMode.set,
+                  enabled: _type == AdjustmentType.adjustment,
+                  child: const Text('Set to new quantity'),
+                ),
+                const DropdownMenuItem(
+                  value: AdjustmentMode.delta,
+                  child: Text('Add / remove quantity'),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => _mode = value);
+                }
+              },
+            ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _quantity,
               autofocus: true,
               decoration: InputDecoration(
-                labelText: 'New quantity (${widget.ingredient.unitOfMeasure})',
+                labelText: _mode == AdjustmentMode.set
+                    ? 'New quantity (${widget.ingredient.unitOfMeasure})'
+                    : _type == AdjustmentType.wastage
+                    ? 'Wasted quantity (${widget.ingredient.unitOfMeasure})'
+                    : 'Quantity change (${widget.ingredient.unitOfMeasure})',
+                helperText: _mode == AdjustmentMode.delta &&
+                        _type == AdjustmentType.adjustment
+                    ? 'Positive adds stock, negative removes stock.'
+                    : null,
               ),
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
+                signed: true,
               ),
               validator: (value) {
                 final parsed = double.tryParse(value?.trim() ?? '');
-                if (parsed == null || parsed < 0) {
+                if (parsed == null) {
+                  return 'Enter a valid number.';
+                }
+                if (_mode == AdjustmentMode.set && parsed < 0) {
                   return 'Enter a value of 0 or more.';
+                }
+                if (_mode == AdjustmentMode.delta && parsed == 0) {
+                  return 'Enter a non-zero quantity.';
+                }
+                if (_type == AdjustmentType.wastage && parsed <= 0) {
+                  return 'Enter a value greater than zero.';
                 }
                 return null;
               },
@@ -807,12 +992,15 @@ class _AdjustmentDialogState extends State<_AdjustmentDialog> {
             }
             Navigator.of(context).pop(
               _AdjustmentValues(
-                newQuantity: double.parse(_quantity.text.trim()),
+                mode: _mode,
+                type: _type,
+                quantity: double.parse(_quantity.text.trim()),
                 reason: _reason.text.trim(),
+                idempotencyKey: _idempotencyKey,
               ),
             );
           },
-          child: const Text('Adjust'),
+          child: Text(_type == AdjustmentType.wastage ? 'Record wastage' : 'Adjust'),
         ),
       ],
     );
@@ -959,12 +1147,14 @@ class IngredientDraft {
     required this.departmentScope,
     required this.unitOfMeasure,
     required this.lowStockThreshold,
+    this.categoryId,
   });
 
   final String name;
   final IngredientScope departmentScope;
   final String unitOfMeasure;
   final double lowStockThreshold;
+  final String? categoryId;
 
   IngredientInput toInput() {
     return IngredientInput(
@@ -972,22 +1162,37 @@ class IngredientDraft {
       departmentScope: departmentScope,
       unitOfMeasure: unitOfMeasure,
       lowStockThreshold: lowStockThreshold,
+      categoryId: categoryId,
     );
   }
 }
 
 class _PurchaseValues {
-  const _PurchaseValues({required this.quantity, this.reason});
+  const _PurchaseValues({
+    required this.quantity,
+    required this.idempotencyKey,
+    this.reason,
+  });
 
   final double quantity;
   final String? reason;
+  final String idempotencyKey;
 }
 
 class _AdjustmentValues {
-  const _AdjustmentValues({required this.newQuantity, required this.reason});
+  const _AdjustmentValues({
+    required this.mode,
+    required this.type,
+    required this.quantity,
+    required this.reason,
+    required this.idempotencyKey,
+  });
 
-  final double newQuantity;
+  final AdjustmentMode mode;
+  final AdjustmentType type;
+  final double quantity;
   final String reason;
+  final String idempotencyKey;
 }
 
 String _friendlyError(Object error) {

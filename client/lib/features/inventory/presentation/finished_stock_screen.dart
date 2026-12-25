@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/network/idempotency_key.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_role.dart';
 import '../../auth/domain/auth_failures.dart';
@@ -114,14 +115,29 @@ class FinishedStockScreen extends ConsumerWidget {
     try {
       await ref
           .read(inventoryRepositoryProvider)
-          .adjustProductStock(stock.productId, values.quantity, values.reason);
+          .adjustProductStockDetailed(
+            stock.productId,
+            StockAdjustmentInput(
+              mode: values.mode,
+              type: values.type,
+              quantity: values.quantity,
+              reason: values.reason,
+              idempotencyKey: values.idempotencyKey,
+            ),
+          );
       if (!context.mounted) {
         return;
       }
-      ref.invalidate(productStockProvider);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('${stock.name} stock adjusted.')));
+      invalidateInventoryData(ref);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            values.type == AdjustmentType.wastage
+                ? '${stock.name} wastage recorded.'
+                : '${stock.name} stock adjusted.',
+          ),
+        ),
+      );
     } catch (error) {
       if (error is SessionExpiredFailure) {
         ref.read(authControllerProvider.notifier).signOut();
@@ -219,10 +235,14 @@ class _StockAdjustmentDialogState extends State<_StockAdjustmentDialog> {
   late final TextEditingController _quantity;
   final _reason = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  late final String _idempotencyKey;
+  AdjustmentMode _mode = AdjustmentMode.set;
+  AdjustmentType _type = AdjustmentType.adjustment;
 
   @override
   void initState() {
     super.initState();
+    _idempotencyKey = newIdempotencyKey('product-stock');
     _quantity = TextEditingController(text: _trim(widget.stock.quantityOnHand));
   }
 
@@ -242,19 +262,76 @@ class _StockAdjustmentDialogState extends State<_StockAdjustmentDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            DropdownButtonFormField<AdjustmentType>(
+              initialValue: _type,
+              decoration: const InputDecoration(labelText: 'Operation'),
+              items: [
+                for (final type in AdjustmentType.values)
+                  DropdownMenuItem(value: type, child: Text(type.label)),
+              ],
+              onChanged: (value) {
+                if (value == null) {
+                  return;
+                }
+                setState(() {
+                  _type = value;
+                  if (value == AdjustmentType.wastage) {
+                    _mode = AdjustmentMode.delta;
+                    _quantity.text = '';
+                  }
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<AdjustmentMode>(
+              key: ValueKey('mode-${_type.name}-${_mode.name}'),
+              initialValue: _mode,
+              decoration: const InputDecoration(labelText: 'Mode'),
+              items: [
+                DropdownMenuItem(
+                  value: AdjustmentMode.set,
+                  enabled: _type == AdjustmentType.adjustment,
+                  child: const Text('Set to new quantity'),
+                ),
+                const DropdownMenuItem(
+                  value: AdjustmentMode.delta,
+                  child: Text('Add / remove quantity'),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => _mode = value);
+                }
+              },
+            ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _quantity,
               autofocus: true,
               decoration: InputDecoration(
-                labelText: 'New quantity (${widget.stock.unitOfMeasure})',
+                labelText: _mode == AdjustmentMode.set
+                    ? 'New quantity (${widget.stock.unitOfMeasure})'
+                    : _type == AdjustmentType.wastage
+                    ? 'Wasted quantity (${widget.stock.unitOfMeasure})'
+                    : 'Quantity change (${widget.stock.unitOfMeasure})',
               ),
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
+                signed: true,
               ),
               validator: (value) {
                 final parsed = double.tryParse(value?.trim() ?? '');
-                if (parsed == null || parsed < 0) {
+                if (parsed == null) {
+                  return 'Enter a valid number.';
+                }
+                if (_mode == AdjustmentMode.set && parsed < 0) {
                   return 'Enter a value of 0 or more.';
+                }
+                if (_mode == AdjustmentMode.delta && parsed == 0) {
+                  return 'Enter a non-zero quantity.';
+                }
+                if (_type == AdjustmentType.wastage && parsed <= 0) {
+                  return 'Enter a value greater than zero.';
                 }
                 return null;
               },
@@ -281,12 +358,15 @@ class _StockAdjustmentDialogState extends State<_StockAdjustmentDialog> {
             }
             Navigator.of(context).pop(
               _StockAdjustment(
+                mode: _mode,
+                type: _type,
                 quantity: double.parse(_quantity.text.trim()),
                 reason: _reason.text.trim(),
+                idempotencyKey: _idempotencyKey,
               ),
             );
           },
-          child: const Text('Adjust'),
+          child: Text(_type == AdjustmentType.wastage ? 'Record wastage' : 'Adjust'),
         ),
       ],
     );
@@ -294,10 +374,19 @@ class _StockAdjustmentDialogState extends State<_StockAdjustmentDialog> {
 }
 
 class _StockAdjustment {
-  const _StockAdjustment({required this.quantity, required this.reason});
+  const _StockAdjustment({
+    required this.mode,
+    required this.type,
+    required this.quantity,
+    required this.reason,
+    required this.idempotencyKey,
+  });
 
+  final AdjustmentMode mode;
+  final AdjustmentType type;
   final double quantity;
   final String reason;
+  final String idempotencyKey;
 }
 
 String _friendlyError(Object error) {
