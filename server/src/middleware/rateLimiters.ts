@@ -80,6 +80,15 @@ export const fulfillmentWriteLimiter = rateLimit({
  * own brute-force rate limits); this limiter covers the authenticated session
  * lookup endpoint exposed by this API.
  */
+/** Protection for report export generation (CSV/PDF). */
+export const reportExportLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rateLimited,
+});
+
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 120,

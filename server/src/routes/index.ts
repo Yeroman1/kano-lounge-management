@@ -13,6 +13,7 @@ import {
 import { ledgerRouter } from '../modules/ledger/ledger.routes';
 import { ordersRouter } from '../modules/orders/orders.routes';
 import { productionBatchesRouter } from '../modules/production/production.routes';
+import { reportingRouter } from '../modules/reports/reporting.routes';
 import {
   productRecipeRouter,
   recipesRouter,
@@ -36,3 +37,4 @@ apiV1Router.use('/recipe-versions', recipeVersionsRouter);
 apiV1Router.use('/production/batches', productionBatchesRouter);
 apiV1Router.use('/orders', ordersRouter);
 apiV1Router.use('/waiter-accounts', ledgerRouter);
+apiV1Router.use('/reports', reportingRouter);
