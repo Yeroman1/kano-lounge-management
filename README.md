@@ -64,10 +64,12 @@ Available scripts in `server/`:
 - `npm run db:apply -- <migration.sql>` — Apply an idempotent SQL migration
 - `npm run storage:ensure` — Create/update the public product image bucket
 - `npm run phase5:verify` — Verify Phase 5 columns, bucket, and snapshot integrity
-- `npm run phase6:verify` ? Verify Phase 6 recipes, production, stock math, and RLS
-- `npm run phase7:verify` ? Verify Phase 7 order lifecycle, snapshots, and routing
-- `npm run phase8:verify` ? Verify Phase 8 department issuance, stock, ledger, and item-level drinks
+- `npm run phase6:verify` — Verify Phase 6 recipes, production, stock math, and RLS
+- `npm run phase7:verify` — Verify Phase 7 order lifecycle, snapshots, and routing
+- `npm run phase8:verify` — Verify Phase 8 department issuance, stock, ledger, and item-level drinks
+- `npm run phase10:verify` — Verify Phase 10 inventory integrity, idempotency, and RBAC
 - `npm run phase9:verify` — Verify Phase 9 ledger integrity and account balances
+- `npm run phase11:verify` — Verify Phase 11 reporting RPCs, filters, dates, and RBAC
 
 ### 2. Flutter Client (`client/`)
 
@@ -115,5 +117,7 @@ gitignored `server/.demo-accounts.local.json` and are development-only. See
 - **Phase 7 Waiter Order Management:** [docs/phase-7/](./docs/phase-7/)
 - **Phase 8 Department Operations:** [docs/phase-8/](./docs/phase-8/)
 - **Phase 9 Waiter Financial Accounts & Ledger:** [docs/phase-9/](./docs/phase-9/)
+- **Phase 10 Inventory Management:** [docs/phase-10/](./docs/phase-10/)
+- **Phase 11 Admin Dashboard & Reports:** [docs/phase-11/](./docs/phase-11/)
 - **Git Branching & Contribution Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
 
