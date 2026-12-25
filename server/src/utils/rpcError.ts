@@ -154,6 +154,19 @@ export function rpcErrorToAppError(
     );
   }
 
+  if (
+    message.includes('idempotency key conflict') ||
+    message.includes('different receiving operation') ||
+    message.includes('different inventory adjustment target') ||
+    message.includes('different stock movement reversal')
+  ) {
+    return new AppError(
+      409,
+      'IDEMPOTENCY_CONFLICT',
+      'This idempotency key was already used for a different inventory operation.',
+    );
+  }
+
   if (message.includes('idempotency key')) {
     return new AppError(
       400,
@@ -197,6 +210,34 @@ export function rpcErrorToAppError(
       403,
       'FORBIDDEN',
       'You do not have permission to perform this action.',
+    );
+  }
+
+  if (message.includes('incompatible unit conversion')) {
+    return new AppError(
+      400,
+      'INCOMPATIBLE_UNIT_CONVERSION',
+      error.message ?? 'The requested unit conversion is invalid.',
+    );
+  }
+
+  if (message.includes('converted') && message.includes('too small')) {
+    return new AppError(
+      400,
+      'QUANTITY_TOO_SMALL',
+      error.message ?? 'The converted quantity is too small.',
+    );
+  }
+
+  if (
+    message.includes('already been reversed') ||
+    message.includes('reversal movement cannot be reversed') ||
+    message.includes('only manual stock movements')
+  ) {
+    return new AppError(
+      409,
+      'MOVEMENT_REVERSAL_REJECTED',
+      error.message ?? 'This stock movement cannot be reversed.',
     );
   }
 
