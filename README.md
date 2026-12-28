@@ -119,5 +119,14 @@ gitignored `server/.demo-accounts.local.json` and are development-only. See
 - **Phase 9 Waiter Financial Accounts & Ledger:** [docs/phase-9/](./docs/phase-9/)
 - **Phase 10 Inventory Management:** [docs/phase-10/](./docs/phase-10/)
 - **Phase 11 Admin Dashboard & Reports:** [docs/phase-11/](./docs/phase-11/)
+- **Phase 12 Final Testing, Security & Deployment:** [docs/phase-12/](./docs/phase-12/)
 - **Git Branching & Contribution Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
+
+---
+
+## Production & Deployment
+
+- **Backend (`server/`):** Copy `server/.env.production.example` to your hosting environment, or build the multi-stage container via `server/Dockerfile`. Configure `NODE_ENV=production`, explicit `CORS_ORIGIN` values, and verify `GET /api/v1/health`.
+- **Database (`database/`):** Apply migrations `202612030001` through `202612030022` sequentially via `npm run db:apply -- <migration.sql>`, disable public signup in Supabase Auth, and configure daily backups / PITR (see [docs/phase-12/database-migration-guide.md](./docs/phase-12/database-migration-guide.md) and [docs/phase-12/backup-and-recovery.md](./docs/phase-12/backup-and-recovery.md)).
+- **Android Client (`client/`):** Configure `client/android/key.properties` and build a release APK with production `--dart-define` values (see [docs/phase-12/android-release-guide.md](./docs/phase-12/android-release-guide.md)).
 
