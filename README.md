@@ -1,12 +1,13 @@
 # Kano Lounge Management System
 
-An operational and financial management system for Kano Lounge coordinating **bakery production**, **bakery counter sales**, **drinks preparation**, **waiter order management**, **inventory tracking**, and **admin reporting**.
+An operational and financial management system for Kano Lounge coordinating **bakery production**, **bakery counter sales**, **drinks preparation**, **waiter order management**, **inventory tracking**, **waiter financial accounts**, and **admin reporting**. The current Phase 12 release adds production hardening, final testing, Android release configuration, and deployment/backup runbooks.
 
 ## Technology Stack
 
-- **Frontend:** Flutter (Dart, null-safe, Riverpod, GoRouter)
-- **Backend:** Node.js + Express.js (TypeScript modular monolith)
-- **Database & Auth:** Supabase PostgreSQL, Supabase Auth, Supabase Realtime
+- **Frontend:** Flutter (Dart 3.12+, Riverpod, GoRouter, Material 3, `fl_chart`, `file_saver`, `supabase_flutter`)
+- **Backend:** Node.js 20 + Express.js (TypeScript modular monolith, Zod validation, Helmet, rate limiting, `pdfkit`)
+- **Database & Auth:** Supabase PostgreSQL (22 ordered migrations), Supabase Auth (login-only), Supabase Storage (`product-images`), Supabase Realtime
+- **Delivery:** Multi-stage Docker build for the API and Gradle release signing for Android APK/App Bundle builds
 
 ---
 
@@ -14,12 +15,22 @@ An operational and financial management system for Kano Lounge coordinating **ba
 
 ```text
 kano-lounge-management/
-├── client/          # Flutter application (feature-first architecture)
-├── server/          # Express.js TypeScript backend API
-├── database/        # Supabase configuration and migration workflow
+├── client/          # Flutter application (feature-first, tests, Android release config)
+├── server/          # Express.js API (src/, tests/, scripts/, production Dockerfile)
+├── database/        # Supabase workflow and 22 ordered SQL migrations
 ├── docs/
 │   ├── phase-1/     # Requirements, workflows, architecture, DB design, permissions
-│   └── phase-2/     # Supabase, server, and Flutter project foundations
+│   ├── phase-2/     # Supabase, server, and Flutter project foundations
+│   ├── phase-3/     # Database schema, security, integrity, and menu data flow
+│   ├── phase-4/     # Authentication, RBAC, employee management, demo accounts
+│   ├── phase-5/     # Centralized categories, products, media, and availability
+│   ├── phase-6/     # Ingredients, recipes, inventory integration, bakery production
+│   ├── phase-7/     # Waiter orders, routing, lifecycle, and department queues
+│   ├── phase-8/     # Department operations, item-level drinks, stock and ledger
+│   ├── phase-9/     # Waiter financial accounts and ledger integrity
+│   ├── phase-10/    # Inventory receiving, conversions, alerts, valuation, reversals
+│   ├── phase-11/    # Admin dashboard, reports, and CSV/PDF exports
+│   └── phase-12/    # Testing report, security audit, deployment and release guides
 ├── .gitignore
 ├── CONTRIBUTING.md
 └── README.md
@@ -29,9 +40,10 @@ kano-lounge-management/
 
 ## Prerequisites
 
-- **Flutter SDK** (Dart null-safety enabled)
+- **Flutter SDK** (Dart `^3.12.2`) with an Android toolchain for release builds
 - **Node.js** `>= 20.x` and **npm**
 - **Supabase** project (cloud or local Supabase CLI)
+- **Docker** (optional, for the production API container)
 
 ---
 
@@ -57,19 +69,22 @@ Available scripts in `server/`:
 - `npm run build` — Compile TypeScript to `dist/`
 - `npm start` — Run compiled production build (`dist/server.js`)
 - `npm run typecheck` — Run `tsc --noEmit`
-- `npm test` — Run backend tests
+- `npm test` — Run backend unit tests plus the live integration suite
+- `npm run test:unit` — Run backend unit tests without the live integration suite
 - `npm run employee:provision` — Provision one employee login + profile (server-side CLI)
 - `npm run demo:provision` — Provision the seven development-only demo accounts
 - `npm run demo:verify` — Verify demo logins, roles, and RLS (API must be running)
 - `npm run db:apply -- <migration.sql>` — Apply an idempotent SQL migration
 - `npm run storage:ensure` — Create/update the public product image bucket
 - `npm run phase5:verify` — Verify Phase 5 columns, bucket, and snapshot integrity
-- `npm run phase6:verify` — Verify Phase 6 recipes, production, stock math, and RLS
-- `npm run phase7:verify` — Verify Phase 7 order lifecycle, snapshots, and routing
+- `npm run phase6:verify` — Verify Phase 6 recipes, production, stock math, and RLS (stale pre-Phase-8 assertion; see known issues)
+- `npm run phase7:verify` — Verify Phase 7 order lifecycle, snapshots, and routing (stale pre-Phase-8 assertion; see known issues)
 - `npm run phase8:verify` — Verify Phase 8 department issuance, stock, ledger, and item-level drinks
-- `npm run phase10:verify` — Verify Phase 10 inventory integrity, idempotency, and RBAC
 - `npm run phase9:verify` — Verify Phase 9 ledger integrity and account balances
+- `npm run phase10:verify` — Verify Phase 10 inventory integrity, idempotency, and RBAC
 - `npm run phase11:verify` — Verify Phase 11 reporting RPCs, filters, dates, and RBAC
+
+For production configuration, start from `server/.env.production.example` and follow the [Production & Deployment](#production--deployment) section below.
 
 ### 2. Flutter Client (`client/`)
 
@@ -93,9 +108,11 @@ flutter run \
 
 > **Security Note:** Never place `SUPABASE_SERVICE_ROLE_KEY` in `client/`. Only `SUPABASE_URL` and `SUPABASE_ANON_KEY` belong in the Flutter app.
 
+For Android release signing and APK/App Bundle builds, see [docs/phase-12/android-release-guide.md](./docs/phase-12/android-release-guide.md).
+
 ### 3. Supabase & Database (`database/`)
 
-See [database/README.md](./database/README.md) for local and remote Supabase setup and migration commands.
+Migrations live in `database/supabase/migrations/` and are applied in order from `202612030001` through `202612030022`. See [database/README.md](./database/README.md) for local and remote Supabase setup, and [docs/phase-12/database-migration-guide.md](./docs/phase-12/database-migration-guide.md) for production migration steps.
 
 ### 4. Demo Accounts (Development Only)
 
@@ -103,6 +120,13 @@ Kano is login-only; there is no registration. Provision the seven demo accounts
 from `server/` with `npm run demo:provision`. Credentials are written to the
 gitignored `server/.demo-accounts.local.json` and are development-only. See
 [docs/phase-4/demo-accounts.md](./docs/phase-4/demo-accounts.md).
+
+Never run `demo:provision` against production. Provision real staff accounts with:
+
+```bash
+cd server
+npm run employee:provision -- --email staff@kano.example --name "Staff Name" --role admin
+```
 
 ---
 
@@ -126,7 +150,8 @@ gitignored `server/.demo-accounts.local.json` and are development-only. See
 
 ## Production & Deployment
 
-- **Backend (`server/`):** Copy `server/.env.production.example` to your hosting environment, or build the multi-stage container via `server/Dockerfile`. Configure `NODE_ENV=production`, explicit `CORS_ORIGIN` values, and verify `GET /api/v1/health`.
-- **Database (`database/`):** Apply migrations `202612030001` through `202612030022` sequentially via `npm run db:apply -- <migration.sql>`, disable public signup in Supabase Auth, and configure daily backups / PITR (see [docs/phase-12/database-migration-guide.md](./docs/phase-12/database-migration-guide.md) and [docs/phase-12/backup-and-recovery.md](./docs/phase-12/backup-and-recovery.md)).
-- **Android Client (`client/`):** Configure `client/android/key.properties` and build a release APK with production `--dart-define` values (see [docs/phase-12/android-release-guide.md](./docs/phase-12/android-release-guide.md)).
+- **Backend (`server/`):** Configure the secrets from `server/.env.production.example`, including `NODE_ENV=production` and explicit `CORS_ORIGIN` values. Deploy with the multi-stage `server/Dockerfile` (non-root runtime with health check) or run `npm ci && npm run build && npm start`, then verify `GET /api/v1/health`. See [production-environment.md](./docs/phase-12/production-environment.md) and [deployment-guide.md](./docs/phase-12/deployment-guide.md).
+- **Database, Auth & Storage (`database/`):** Take a pre-migration backup, apply migrations `202612030001` through `202612030022` sequentially via `npm run db:apply -- <migration.sql>`, run `npm run storage:ensure`, disable public email signup in Supabase Auth, and enable daily backups / PITR. See [database-migration-guide.md](./docs/phase-12/database-migration-guide.md) and [backup-and-recovery.md](./docs/phase-12/backup-and-recovery.md).
+- **Android Client (`client/`):** Configure the untracked `client/android/key.properties` for release signing, then build an APK or App Bundle with production `--dart-define` values; never include `SUPABASE_SERVICE_ROLE_KEY`. See [android-release-guide.md](./docs/phase-12/android-release-guide.md).
+- **Verification & Known Issues:** Phase 12 verification passed `npm run typecheck`, 189 backend tests, `flutter analyze`, 89 Flutter tests, and a release APK build. See [testing-report.md](./docs/phase-12/testing-report.md), [security-audit.md](./docs/phase-12/security-audit.md), and [known-issues.md](./docs/phase-12/known-issues.md).
 
