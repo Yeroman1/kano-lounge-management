@@ -9,7 +9,14 @@ const server = app.listen(env.PORT, () => {
 
 function shutdown(signal: string): void {
   console.info(`Received ${signal}. Closing HTTP server...`);
+  const forceExitTimer = setTimeout(() => {
+    console.error('Graceful shutdown timed out; forcing exit.');
+    process.exit(1);
+  }, 10_000);
+  forceExitTimer.unref();
+
   server.close(() => {
+    clearTimeout(forceExitTimer);
     process.exit(0);
   });
 }
