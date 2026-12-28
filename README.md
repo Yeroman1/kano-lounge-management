@@ -15,22 +15,108 @@ An operational and financial management system for Kano Lounge coordinating **ba
 
 ```text
 kano-lounge-management/
-├── client/          # Flutter application (feature-first, tests, Android release config)
-├── server/          # Express.js API (src/, tests/, scripts/, production Dockerfile)
-├── database/        # Supabase workflow and 22 ordered SQL migrations
+├── client/                                  # Flutter application
+│   ├── android/                             # Android host app and release signing configuration
+│   ├── ios/                                 # iOS host project
+│   ├── linux/                               # Linux host project
+│   ├── macos/                               # macOS host project
+│   ├── web/                                 # Web host project
+│   ├── windows/                             # Windows host project
+│   ├── assets/
+│   ├── lib/
+│   │   ├── app/                             # App shell and startup screen
+│   │   ├── core/
+│   │   │   ├── config/                      # Environment and Supabase bootstrap
+│   │   │   ├── constants/
+│   │   │   ├── errors/
+│   │   │   ├── network/                     # API client and idempotency key
+│   │   │   ├── router/
+│   │   │   ├── theme/
+│   │   │   └── utils/                       # Shared formatters
+│   │   ├── features/                        # Each feature uses application/, data/, domain/, presentation/
+│   │   │   ├── auth/
+│   │   │   ├── cashier/
+│   │   │   ├── dashboard/                   # presentation/ only
+│   │   │   ├── employees/
+│   │   │   ├── inventory/
+│   │   │   ├── ledger/
+│   │   │   ├── menu/
+│   │   │   ├── orders/
+│   │   │   ├── production/
+│   │   │   ├── recipes/
+│   │   │   └── reports/
+│   │   └── main.dart
+│   ├── test/
+│   │   ├── auth/
+│   │   ├── cashier/
+│   │   ├── employees/
+│   │   ├── inventory/
+│   │   ├── ledger/
+│   │   ├── menu/
+│   │   ├── orders/
+│   │   ├── production/
+│   │   ├── recipes/
+│   │   ├── reports/
+│   │   ├── support/                         # Shared test fakes
+│   │   └── widget_test.dart
+│   ├── analysis_options.yaml
+│   ├── pubspec.yaml
+│   ├── pubspec.lock
+│   └── .env.example
+├── server/                                  # Express.js + TypeScript API
+│   ├── src/
+│   │   ├── config/                          # Environment and Supabase clients
+│   │   ├── middleware/                      # Auth, RBAC, validation, logging, errors, rate limits
+│   │   ├── modules/
+│   │   │   ├── audit/                       # Audit service
+│   │   │   ├── auth/                        # Controller, routes, middleware, service
+│   │   │   ├── employees/                   # Controller, routes, schemas, provisioning, service
+│   │   │   ├── health/                      # Health controller and routes
+│   │   │   ├── inventory/                   # Controller, routes, schemas, service, types, unit conversion
+│   │   │   ├── ledger/                      # Controller, routes, schemas, service, types
+│   │   │   ├── menu/                        # Categories, products, images, visibility
+│   │   │   ├── orders/                      # Controller, routes, schemas, service, types
+│   │   │   ├── production/                  # Controller, routes, schemas, service, types
+│   │   │   ├── recipes/                     # Controller, routes, schemas, service, types
+│   │   │   └── reports/                     # Reporting controller, routes, schemas, service, dates,
+│   │   │                                    # formatting, exporters, exports, types
+│   │   ├── routes/                          # API v1 route registration
+│   │   ├── types/                           # Express request type extensions
+│   │   ├── utils/                           # App and RPC error helpers
+│   │   ├── app.ts
+│   │   └── server.ts
+│   ├── scripts/                             # DB migration, storage, provisioning, and phase verification CLIs
+│   ├── tests/                               # Unit, route, service, export, and demo tests
+│   │   ├── integration/                     # Live Supabase integration tests
+│   │   ├── support/                         # Test server helper
+│   │   └── production.hardening.test.ts     # Phase 12 proxy and error-masking checks
+│   ├── Dockerfile                           # Multi-stage production image
+│   ├── .dockerignore
+│   ├── .env.example
+│   ├── package.json
+│   ├── package-lock.json
+│   └── tsconfig.json
+├── database/                                # Supabase database workflow
+│   ├── supabase/
+│   │   ├── migrations/                      # 22 ordered SQL migrations (202612030001–202612030022)
+│   │   ├── seed/
+│   │   └── config.toml
+│   ├── migrations/                          # Legacy migration notes/pointer
+│   ├── .env.example
+│   └── README.md
 ├── docs/
-│   ├── phase-1/     # Requirements, workflows, architecture, DB design, permissions
-│   ├── phase-2/     # Supabase, server, and Flutter project foundations
-│   ├── phase-3/     # Database schema, security, integrity, and menu data flow
-│   ├── phase-4/     # Authentication, RBAC, employee management, demo accounts
-│   ├── phase-5/     # Centralized categories, products, media, and availability
-│   ├── phase-6/     # Ingredients, recipes, inventory integration, bakery production
-│   ├── phase-7/     # Waiter orders, routing, lifecycle, and department queues
-│   ├── phase-8/     # Department operations, item-level drinks, stock and ledger
-│   ├── phase-9/     # Waiter financial accounts and ledger integrity
-│   ├── phase-10/    # Inventory receiving, conversions, alerts, valuation, reversals
-│   ├── phase-11/    # Admin dashboard, reports, and CSV/PDF exports
-│   └── phase-12/    # Testing report, security audit, deployment and release guides
+│   ├── phase-1/                             # Requirements, workflows, architecture, DB design, permissions
+│   ├── phase-2/                             # Supabase, server, and Flutter project foundations
+│   ├── phase-3/                             # Database schema, security, integrity, and menu data flow
+│   ├── phase-4/                             # Authentication, RBAC, employee management, demo accounts
+│   ├── phase-5/                             # Centralized categories, products, media, and availability
+│   ├── phase-6/                             # Ingredients, recipes, inventory integration, bakery production
+│   ├── phase-7/                             # Waiter orders, routing, lifecycle, and department queues
+│   ├── phase-8/                             # Department operations, item-level drinks, stock and ledger
+│   ├── phase-9/                             # Waiter financial accounts and ledger integrity
+│   ├── phase-10/                            # Inventory receiving, conversions, alerts, valuation, reversals
+│   ├── phase-11/                            # Admin dashboard, reports, and CSV/PDF exports
+│   └── phase-12/                            # Testing report, security audit, deployment and release guides
 ├── .gitignore
 ├── CONTRIBUTING.md
 └── README.md
