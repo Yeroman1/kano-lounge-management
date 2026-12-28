@@ -11,6 +11,14 @@ import { apiV1Router } from './routes';
 export function createApp(): express.Express {
   const app = express();
 
+  app.set('trust proxy', 1);
+
+  if (env.NODE_ENV === 'production' && env.CORS_ORIGIN === '*') {
+    console.warn(
+      'WARNING: CORS_ORIGIN is set to "*" in production. Configure explicit allowed origins.',
+    );
+  }
+
   app.use(helmet());
   app.use(
     cors({
