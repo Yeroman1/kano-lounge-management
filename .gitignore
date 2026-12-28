@@ -6,6 +6,9 @@
 *.local.json
 *.pem
 *.key
+*.jks
+*.keystore
+client/android/key.properties
 *service-role*
 *service_role*
 server/.demo-accounts*.json
